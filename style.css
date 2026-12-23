@@ -79,6 +79,35 @@ li{padding:10px 0;border-bottom:1px solid var(--line);color:#c5d4e9}
 #contact h2{margin-bottom:12px}
 #contact .link{font-size:clamp(17px,1.6vw,22px)}
 footer{padding:25px 0;color:var(--muted);font-size:14px}
+.highlights{border-top:1px solid var(--line);background:#0b1a2b}
+.highlights .wrap,.matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:26px 0}
+.highlights .wrap>div{font-weight:650;font-size:clamp(14px,1.12vw,17px)}
+.highlights small{display:block;margin-bottom:6px}
+nav{gap:clamp(14px,1.75vw,28px)}
+.lead{max-width:670px;margin:-12px 0 30px}
+.workbench{display:grid;grid-template-columns:29% 1fr;border:1px solid #294058;border-radius:14px;overflow:hidden;background:var(--panel)}
+.choices{display:grid;background:#091623;align-content:start}
+.choices button{display:flex;gap:15px;padding:25px 18px;font-weight:700;text-align:left;border-bottom:1px solid var(--line)}
+.choices span,.note small{color:var(--cyan);font:14px/2 monospace;letter-spacing:0;text-transform:none}
+.choices button[aria-pressed=true]{background:#133249;color:var(--cyan);box-shadow:inset 3px 0 var(--cyan)}
+.stage{padding:35px}
+.stage h3{font-size:clamp(21px,2vw,29px)}
+dl{margin-bottom:0}
+dt{color:#83e4ff;font-size:14px;font-weight:750}
+dd{margin:3px 0 16px;color:#bfccdc}
+.matrix{grid-template-columns:1fr 1fr;gap:22px 45px}
+.matrix div{border-top:1px solid #294058;padding-top:18px}
+.matrix h4{margin:0;font-size:18px}
+.matrix p{margin:7px 0;font-size:15px}
+.note h3{font-size:18px}
+@media (min-width:801px) and (max-width:1100px){.bar{width:96%}nav{font-size:12px;gap:11px}.brand{font-size:15px}.brand img{width:30px}.contact{padding:0 10px}.contact svg{display:none}}
+@media(max-width:800px){
+.highlights .wrap,.workbench,.matrix{grid-template-columns:1fr}
+.highlights .wrap{gap:15px}.highlights small{margin-bottom:1px}
+.choices{grid-template-columns:1fr 1fr}.choices button{padding:13px 10px;gap:7px;font-size:13px;line-height:1.5}.choices span{font-size:12px;line-height:1.5}
+.stage{padding:22px}.stage small{letter-spacing:.8px}
+nav.open{max-height:calc(100dvh - 64px);overflow:auto}
+}
 dialog{width:min(92%,680px);max-height:85dvh;overflow:auto;padding:clamp(22px,4vw,48px);color:var(--ink)}
 dialog::backdrop{background:#020710d9}
 body:has(dialog[open]){overflow:hidden}

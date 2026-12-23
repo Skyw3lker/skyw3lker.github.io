@@ -44,3 +44,13 @@ function update() {
 }
 slider.oninput = update
 update()
+
+const choices = document.querySelectorAll('.choices button')
+for (const button of choices) {
+  button.addEventListener('click', () => {
+    for (const choice of choices) {
+      choice.setAttribute('aria-pressed', String(choice === button))
+      document.getElementById(choice.getAttribute('aria-controls')).hidden = choice !== button
+    }
+  })
+}
