@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOC Atlas | Interactive MSSP Demo by Mamdouh Ahmad</title>
+<meta name="description" content="Switch between fictional clients, investigate missing logs and disabled rules, and simulate a fix in SOC Atlas.">
+<link rel="canonical" href="https://skyw3lker.github.io/soc-atlas/">
+<meta property="og:title" content="SOC Atlas | Interactive MSSP Coverage Demo">
+<meta property="og:description" content="Explore three fictional client environments and see how SIEM visibility differs from detection coverage.">
+<meta property="og:image" content="https://skyw3lker.github.io/soc-atlas/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://skyw3lker.github.io/soc-atlas/"><meta property="og:type" content="website">
+<link rel="stylesheet" href="../style.css"><link rel="icon" href="../ma.svg">
+<script src="../atlas.js" defer></script>
+<style>.bar{height:68px}.bar a:last-child{color:var(--cyan);font-size:14px}main{padding:36px 0}.story h1{margin:12px 0}.story h2{font-size:clamp(21px,2vw,28px);margin:12px 0 22px;color:#b6deff}.story p{font-size:16px}.story a{color:var(--cyan)}@media(max-width:880px){main{padding:16px 0}.story p{margin:5px 0}.story h2{margin:10px 0}.story .context{display:none}}</style></head>
+<body><header><div class="wrap bar"><a class="brand" href="../"><img src="../ma.svg" alt="" width="40">Mamdouh Ahmad</a><a href="../#projects">← Portfolio</a></div></header>
+<main class="wrap"><div id="soc-atlas"><div class="story">
+<small>Interactive demo</small><h1>SOC Atlas</h1><h2>Multi-client security operations and assurance</h2>
+<p>Choose a fictional client. Review the evidence, then simulate a fix to see what changes.</p>
+<p class="context">Can every host be reporting while a detection is still missing? Try Client B. For a different problem, see why Client C’s total host count can hide a missing source.</p>
+<p class="context">I built SOC Atlas with Node.js and Express to compare asset inventories with SIEM telemetry and review detection coverage across MSSP clients.</p>
+</div><div class="console">
+    <div class="console-head"><strong>Coverage review</strong><small>Synthetic demo</small></div>
+    <label for="tenant">Sample client</label>
+    <select id="tenant"><option>Client A · Retail</option><option>Client B · Logistics</option><option>Client C · Healthcare</option></select>
+    <div id="review" aria-live="polite" aria-atomic="true">
+      <div class="meter"><strong id="coverage"></strong><span id="ratio"></span></div>
+      <progress id="bar" aria-label="Share of expected assets reporting"></progress>
+      <dl id="findings"></dl>
+      <div class="decision"><small>Next analyst check</small><p id="action"></p></div>
+    </div>
+    <button id="compare" type="button">Simulate a fix</button>
+  </div>
+  <div id="method">
+    <div><small>01 / Inventory</small><p>Match expected assets against observed hosts. Investigate undeclared systems separately so extra hosts cannot hide a missing source.</p></div>
+    <div><small>02 / Detection</small><p>Compare the use-case catalog with configured rules. A disabled rule needs a different follow-up from an enabled rule with no matching events.</p></div>
+    <div><small>03 / Reporting</small><p>Record the evidence, the open question and the next verification step for each client. Review telemetry health alongside detection coverage.</p></div>
+  </div>
+  <p class="boundary">This browser demo uses simulated data only. It does not connect to any client environment.</p></div></main></body></html>
