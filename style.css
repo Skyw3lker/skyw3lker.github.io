@@ -100,6 +100,29 @@ dd{margin:3px 0 16px;color:#bfccdc}
 .matrix h4{margin:0;font-size:18px}
 .matrix p{margin:7px 0;font-size:15px}
 .note h3{font-size:18px}
+#tradecraft{scroll-margin-top:16px;border-radius:16px;border:1px solid #26516d;padding:clamp(20px,3.3vw,48px);margin-bottom:30px;display:grid;grid-template-columns:1fr 1fr;gap:32px 5%;background:radial-gradient(ellipse at top left,#10304a,transparent 60%),#0c182a}
+.story h3{font-size:clamp(26px,3.2vw,45px);letter-spacing:.02em;margin:18px 0 5px}
+.story h4{font-size:21px;line-height:1.4;margin:0 0 24px;color:#cdeeff}
+.story p{color:#c1cfdf}
+.console{background:#07121f;border:1px solid #284864;border-radius:12px;padding:clamp(14px,2vw,28px);min-width:0}
+.console-head,.meter{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.console-head strong{font-size:18px;color:white}
+.console label{display:block;font-size:13px;margin:15px 0 4px;color:#bfcee3}
+.console select,#compare{background:#10273d;color:#eef8ff;border:1px solid #315470;border-radius:7px;font:650 14px Manrope,Arial,sans-serif;width:100%;padding:12px}
+.meter{margin-top:17px;color:var(--cyan)}
+progress{width:100%;height:9px;accent-color:var(--cyan);display:block;margin-top:8px}
+#findings{display:grid;grid-template-columns:1fr auto;gap:6px 10px;margin:16px 0}
+#findings dt{color:#c4d1df;font-weight:500}
+#findings dd{margin:0;font-weight:800}
+#findings .attention{color:#ffc27c}
+.decision{background:#0e2135;padding:12px 16px;border-radius:7px}
+.decision p,#method p,.boundary{font-size:14px;margin:5px 0 0;color:#bdccdf}
+#compare{color:var(--cyan);margin-top:14px;min-height:44px}
+#compare:hover{border-color:var(--cyan)}
+#method,.boundary{grid-column:1/-1}
+#method{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding-top:24px;border-top:1px solid #28435c}
+.boundary{margin:0;font-size:13px}
+@media(max-width:880px){#tradecraft,#method{grid-template-columns:minmax(0,1fr)}#tradecraft{gap:22px}.console select{font-size:16px}.story h3{font-size:clamp(23px,7vw,40px)}}
 @media (min-width:801px) and (max-width:1100px){.bar{width:96%}nav{font-size:12px;gap:11px}.brand{font-size:15px}.brand img{width:30px}.contact{padding:0 10px}.contact svg{display:none}}
 @media(max-width:800px){
 .highlights .wrap,.workbench,.matrix{grid-template-columns:1fr}

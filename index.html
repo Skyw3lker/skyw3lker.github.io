@@ -4,6 +4,10 @@
 <title>Mamdouh Ahmad | Senior SOC Engineer in Dubai</title>
 <meta name="description" content="SIEM engineering, detection validation and incident response by Mamdouh Ahmad. Explore enterprise engineering case studies and a hands-on Python correlation lab.">
 <link rel="canonical" href="https://skyw3lker.github.io/"><link rel="icon" href="ma.svg">
+<meta property="og:image" content="https://skyw3lker.github.io/portfolio-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mamdouh Ahmad — SOC Engineering Portfolio">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Mamdouh Ahmad | Senior SOC Engineer"><meta property="og:description" content="From unsupported logs to tested detections. Engineering case studies and a synthetic sign-in lab."><meta property="og:type" content="website"><meta property="og:url" content="https://skyw3lker.github.io/">
 <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css"><script src="site.js" defer></script>
 </head><body id="top">
@@ -21,6 +25,35 @@
 </div><img class="stack" src="stack.svg" alt="" width="660" height="550" fetchpriority="high"></div></div>
 <div class="highlights"><div class="wrap"><div><small>Career since 2008</small>Network security to SOC engineering</div><div><small>SIEM engineering</small>IBM QRadar · Microsoft Sentinel</div><div><small>Endpoint response</small>Falcon · Microsoft Defender XDR</div></div></div>
 <section id="projects"><div class="wrap"><div class="label">Selected work</div><h2>Projects &amp; case studies</h2>
+<div id="tradecraft">
+  <div class="story">
+    <small>Independent project · Node.js / Express</small>
+    <h3>TRADECRAFT</h3>
+    <h4>A security workbench for multiple MSSP clients</h4>
+    <p>A quiet dashboard can mean two very different things. Did nothing happen, or did the logs stop arriving?</p>
+    <p>I built TRADECRAFT to compare each client’s asset inventory with what the SIEM actually sees. I can trace silent sources, check whether detection rules are enabled and review gaps before preparing a client assessment.</p>
+    <strong>Local, single-analyst application · Elastic &amp; IBM QRadar</strong>
+    <a class="link" href="#method">How the assessment works ↓</a>
+  </div>
+  <div class="console">
+    <div class="console-head"><strong>Coverage review</strong><small>Synthetic demo</small></div>
+    <label for="tenant">Sample client</label>
+    <select id="tenant"><option>Client A · Retail</option><option>Client B · Logistics</option><option>Client C · Healthcare</option></select>
+    <div id="review" aria-live="polite" aria-atomic="true">
+      <div class="meter"><strong id="coverage"></strong><span id="ratio"></span></div>
+      <progress id="bar" aria-label="Share of expected assets reporting"></progress>
+      <dl id="findings"></dl>
+      <div class="decision"><small>Next analyst check</small><p id="action"></p></div>
+    </div>
+    <button id="compare" type="button">Simulate a fix</button>
+  </div>
+  <div id="method">
+    <div><small>01 / Inventory</small><p>Match expected assets against observed hosts. Investigate undeclared systems separately so extra hosts cannot hide a missing source.</p></div>
+    <div><small>02 / Detection</small><p>Compare the use-case catalog with configured rules. A disabled rule needs a different follow-up from an enabled rule with no matching events.</p></div>
+    <div><small>03 / Reporting</small><p>Record the evidence, the open question and the next verification step for each client. Review telemetry health alongside detection coverage.</p></div>
+  </div>
+  <p class="boundary">This interactive example runs in your browser with fictional records. It has no connection to the local application or any client environment.</p>
+</div>
 <div class="grid"><article><img src="diagram0.svg" width="360" height="150" alt=""><div class="card"><small>Personal lab</small><h3>Which sign-in should trigger an alert?</h3><p>Five failures, two successful sign-ins and one unexpected result. See how a Python rule handles all eight events.</p><strong>Python · Event correlation</strong><button data-case="0" aria-label="Explore lab — Which sign-in should trigger an alert?">Explore lab <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div></article>
 <article><img src="diagram1.svg" width="360" height="150" alt=""><div class="card"><small>Professional work</small><h3>Bringing unsupported logs into a SIEM</h3><p>How I trace a missing event from its source to the fields a correlation rule needs.</p><strong>Log pipelines · SIEM</strong><button data-case="1" aria-label="Read case study — Bringing unsupported logs into a SIEM">Read case study <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div></article>
 <article><img src="diagram2.svg" width="360" height="150" alt=""><div class="card"><small>Professional work</small><h3>Validating a detection with a red team</h3><p>When an expected alert is missing, I work backward from the rule to the endpoint and test the fix.</p><strong>Purple teaming · EDR</strong><button data-case="2" aria-label="Read case study — Validating a detection with a red team">Read case study <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div></article></div></div></section>
