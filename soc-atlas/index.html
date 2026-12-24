@@ -11,6 +11,9 @@
 <meta property="og:url" content="https://skyw3lker.github.io/soc-atlas/"><meta property="og:type" content="website">
 <link rel="stylesheet" href="../style.css"><link rel="icon" href="../ma.svg">
 <script src="../atlas.js" defer></script>
+<script src="scope.js" defer></script>
+<script src="source-lab.js" defer></script>
+<script src="perspective-preview.js" defer></script>
 <style>.bar{height:68px}.bar a:last-child{color:var(--cyan);font-size:14px}main{padding:36px 0}.story h1{margin:12px 0}.story h2{font-size:clamp(21px,2vw,28px);margin:12px 0 22px;color:#b6deff}.story p{font-size:16px}.story a{color:var(--cyan)}@media(max-width:880px){main{padding:16px 0}.story p{margin:5px 0}.story h2{margin:10px 0}.story .context{display:none}}</style></head>
 <body><header><div class="wrap bar"><a class="brand" href="../"><img src="../ma.svg" alt="" width="40">Mamdouh Ahmad</a><a href="../#projects">← Portfolio</a></div></header>
 <main class="wrap"><div id="soc-atlas"><div class="story">
@@ -35,4 +38,15 @@
     <div><small>02 / Detection</small><p>Compare the use-case catalog with configured rules. A disabled rule needs a different follow-up from an enabled rule with no matching events.</p></div>
     <div><small>03 / Reporting</small><p>Record the evidence, the open question and the next verification step for each client. Review telemetry health alongside detection coverage.</p></div>
   </div>
-  <p class="boundary">This browser demo uses simulated data only. It does not connect to any client environment.</p></div></main></body></html>
+  <p class="boundary">This browser demo uses simulated data only. It does not connect to any client environment.</p>
+<section style="grid-column:1/-1;margin-top:1.5rem;padding:1.4rem;border:1px solid #31566b;border-radius:12px;background:#123232">
+<small>REFERENCE ARCHITECTURE / DOCUMENTED</small>
+<h2>From evidence to assessment</h2>
+<p>TRADECRAFT documents an assessment workflow. This synthetic demo is not connected to it.</p>
+<details><summary>01 / Gather evidence</summary><p>Client raw inputs and manual evidence feed assessment generation.</p></details>
+<details><summary>02 / Compute</summary><p>Compute scripts publish assessment JSON from those inputs.</p></details>
+<details><summary>03 / Review</summary><p>Node and Express serve assessments for analyst review.</p></details>
+<details><summary>Demo boundary</summary><p>Edits reset on refresh. This preview is not tenant authorization.</p></details>
+<p>Reference: docs/ARCHITECTURE.md. A customer portal needs backend authorization and isolation.</p>
+</section>
+</div></main></body></html>
