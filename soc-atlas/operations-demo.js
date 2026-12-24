@@ -11,11 +11,11 @@ panel.innerHTML = `
 <p>Explore a lightweight service lifecycle, collector signal and incident workflow for the selected sample client. These are independent simulations, not live operations.</p>
 <p id="ops-client"></p>
 <div class="ops-grid">
-<article><h3>Customer lifecycle</h3><p id="ops-stage"></p><p id="ops-next"></p><button type="button" id="ops-advance">Advance demo stage</button><button type="button" id="ops-reset">Reset stage</button></article>
+<article><h3>Customer lifecycle</h3><p id="ops-stage"></p><p id="ops-next"></p><button type="button" id="ops-advance">Advance demo stage</button></article>
 <article><h3>Collector signal</h3><p id="ops-health"></p><p>Example infrastructure signal only; it is not connected to the source inventory or a real collector.</p><button type="button" id="ops-toggle">Toggle sample signal</button></article>
 <article><h3>Incident desk</h3><p id="ops-case"></p><p>Review the example and move it through triage. No alert, ticket or notification is created.</p><button type="button" id="ops-triage">Advance triage</button></article>
 </div>
-<div id="ops-summary" hidden></div>
+<p><button type="button" id="ops-reset">Reset lifecycle stage</button></p><div id="ops-summary" hidden></div>
 <h3>Explore the SOC workflow</h3>
 <p>These areas show how the pieces fit together. The public demo is disconnected; a concept is not a production capability.</p>
 <details><summary>Customer management and lifecycle</summary><p>Select a sample client, validate scope, prepare sources, monitor and review offboarding. The stage control is a demo checklist; it does not provision, revoke access or delete data.</p></details>
