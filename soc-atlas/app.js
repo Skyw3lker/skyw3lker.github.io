@@ -1,0 +1,114 @@
+'use strict'
+const A=Atlas, $=s=>document.querySelector(s), modal=$('dialog')
+let data=A.init(),cid=1,view='overview',portal=false,daily=false,actions=[],submit,filter={},timer
+const client=()=>data.clients.find(x=>x.id===cid)
+const active=()=>data.clients.filter(x=>!A.archived(x))
+const stats=list=>A.stats(list,data.now)
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const pct=(x,y)=>y?Math.round(x/y*100)+'%':'—'
+const paths={
+ overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ customers:'M3 21V4h11v17M14 10h7v11H2M7 8h3M7 12h3M7 16h3',
+ scope:'M4 3h16v18H4z M8 11l3 3 5-6',
+ sources:'M3 4h18v6H3z M3 14h18v6H3z M7 7h1M7 17h1',
+ assets:'M3 4h18v13H3z M12 17v4M8 21h8',
+ cases:'M12 2l9 4v6q0 6-9 10-9-4-9-10V6z M12 8v4M12 16v.1',
+ service:'M2 12h5l3-8 4 16 3-8h5',
+ reports:'M3 3v18h18 M8 16v-5M13 16V6M18 16V9',
+ design:'M9 3h6v6H9z M12 9v3M5 15v-3h14v3 M2 15h6v6H2z M16 15h6v6h-6z',
+ right:'M9 6l6 6-6 6',menu:'M3 5h18M3 12h18M3 19h18',add:'M12 4v16M4 12h16',
+ export:'M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5',close:'M5 5l14 14M5 19L19 5',
+ reset:'M3 12a9 9 0 1 1 3 7M3 4v8h7',time:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2'
+}
+const icon=k=>`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
+const btn=(label,fn,cls='',i='')=>`<button type="button" class="${cls}" data-act="${actions.push(fn)-1}">${i?icon(i):''}${label}</button>`
+const link=(label,v,c)=>btn(label,()=>go(v,c),'link')
+const options=(arr,val)=>arr.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')
+const select=(name,arr,val,label=name)=>`<label>${label}<select name="${name}">${options(arr,val)}</select></label>`
+const input=(name,val='',label=name,required=false)=>`<label>${label}<input name="${name}" value="${esc(val)}" maxlength="64" ${required?'required pattern=".*\\S.*"':''}></label>`
+const pill=x=>`<span class="pill ${['Reporting','Validated','Approved','Resolved','Live','Met','Online','Enabled','Healthy','Complete'].includes(x)?'green':['Critical','Stale','Missed','Offline','Unsupported','Insufficient information','Overdue'].includes(x)?'red':['High','Review','Pending','Pending confirmation','Partially validated','Escalated','Disabled','At risk','Onboarding'].includes(x)?'amber':'blue'}">${esc(x)}</span>`
+const bar=(x,y)=>`<div class="bar"><i style="width:${y?pct(x,y):'0'}"></i></div>`
+const panel=(title,body,tools='')=>`<section><div class="row cap"><h2>${title}</h2>${tools}</div>${body}</section>`
+const heading=(h,p,tools='')=>`<div class="row lead"><div><h1>${h}</h1><p>${p}</p></div><div class="tools">${tools}</div></div>`
+const cards=rows=>`<div class="cards">${rows.map(([i,k,v,n,fn])=>btn(`<span class="metric">${k}<i>${icon(i)}</i></span><strong>${v}</strong><small>${n}</small>`,fn,'card')).join('')}</div>`
+const empty=(msg='No records yet')=>`<p class="empty">${msg}</p>`
+const table=(heads,rows)=>`<div class="scroll" tabindex="0"><table><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')}</tbody></table>${rows.length?'':empty('No matching records')}</div>`
+function grid(title,heads,rows,extra=''){
+  const {q='',state='All statuses',sort='Default'}=filter
+  const list=rows.filter(r=>(state==='All statuses'||r.state===state)&&r.text.toLowerCase().includes(q.toLowerCase()))
+  if(!rows.some(r=>r.state===state)&&state!=='All statuses')rows=[...rows,{state}]
+  if(sort!=='Default')list.sort((a,b)=>a.text.localeCompare(b.text)*(sort==='A–Z'?1:-1))
+  const pages=Math.max(1,Math.ceil(list.length/8)),page=Math.min(filter.page||1,pages)
+  return panel(title,`<div class="tools filters"><input id="query" aria-label="Search records" placeholder="Search records…" value="${esc(q)}"><select id="state" aria-label="Filter status">${options(['All statuses',...new Set(rows.map(r=>r.state))],state)}</select><select id="sort" aria-label="Sort by name">${options(['Default','A–Z','Z–A'],sort)}</select>${extra}</div>`+
+    table(heads,list.slice((page-1)*8,page*8).map(r=>r.cells))+`<div class="row foot">${list.length} records <div class="tools">${page>1?btn('Previous',()=>turn(page-1)):''}${page} / ${pages}${page<pages?btn('Next',()=>turn(page+1)):''}</div></div>`)
+  function turn(page){filter.page=page;render()}
+}
+function show(title,html,label,fn){
+  submit=fn
+  modal.innerHTML=`<div class="row"><h2 id="dialogTitle">${title}</h2>${btn('Close',()=>modal.close(),'link','close')}</div><form autocomplete="off">${html}<p role="alert"></p>${fn?'<button class="primary">'+label+'</button>':''}</form>`
+  if(!modal.open)modal.showModal()
+  modal.scrollTop=0
+}
+modal.onsubmit=e=>{
+  e.preventDefault()
+  const err=submit?.(Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,v.trim()])))
+  if(typeof err==='string')$('dialog [role=alert]').textContent=err
+}
+function toast(msg){
+  clearTimeout(timer);$('#toast').textContent=msg
+  timer=setTimeout(()=>$('#toast').textContent='',3100)
+}
+function change(c,text,v=view){
+  if(text)A.record(c,data.now,text)
+  data.now++
+  go(v,c)
+  toast(text||'Exercise updated')
+}
+function go(v,c){
+  modal.close();modal.replaceChildren();submit=null;filter={};view=v;if(c)cid=c.id
+  render();$('main').focus();window.scrollTo(0,0)
+}
+function download(name,obj){
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}))
+  a.download='atlas-'+name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  toast('Synthetic report generated')
+}
+function render(){
+  actions=[]
+  const c=client(),titles=portal?{overview:'Security overview',scope:'Onboarding',sources:'Connections',assets:'Coverage',cases:'Incidents',service:'Service requests',reports:'My reports'}:
+    {overview:'Executive overview',customers:'Customers',cases:'Incident queue',scope:'Scope validation',sources:'Log sources',assets:'Coverage',service:'Service delivery',reports:'Analytics',design:'Architecture'}
+  if(!Object.hasOwn(titles,view))view='overview'
+  const global=!portal&&['overview','customers','reports','design','cases'].includes(view)
+  const body={overview:overviewPage,customers:customerPage,cases:incidentPage,scope:scopePage,sources:sourcePage,assets:assetPage,service:servicePage,reports:reportPage,design:architecture}[view](c)
+  document.body.className=portal?'portal':''
+  $('#root').innerHTML=`<aside><div class="logo"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="18" r="16"/><ellipse cx="18" cy="18" rx="7" ry="16" transform="rotate(33 18 18)"/><path d="M5 9Q10 23 31 27M4 24Q22 24 30 8"/></svg>SOC Atlas</div>
+    <nav>${Object.entries(titles).map(([k,t])=>(k==='overview'?'<b>'+(portal?'Customer portal':'MSSP operations')+'</b>':k==='scope'&&!portal?'<b>Customer workspace</b>':k==='reports'&&!portal?'<b>Insights</b>':'')+btn(t,()=>go(k),view===k?'chosen':'',k)).join('')}</nav>
+    <footer><strong>Interactive demo</strong><p>Fictional data only. Changes reset on refresh.</p>${portal?'':btn('Reset exercise',()=>show('Reset exercise?','Discard all edits for all demo customers.','Reset all',()=>{data=A.init();cid=1;daily=false;go('overview')}),'','reset')+'<a href="../">Back to portfolio ↗</a>'}</footer></aside>
+    <header>${btn('Menu',()=>document.body.classList.toggle('open'),'menu','menu')}<span class="crumb">${portal?'Customer portal':global?'Provider console':'Customer workspace'} ${icon('right')} <strong>${titles[view]}</strong></span>
+    <div class="tools">${portal?'<strong>'+esc(c.name)+'</strong>':`<select id="tenant" aria-label="Workspace customer">${data.clients.map(x=>`<option value="${x.id}" ${c===x?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`}
+    ${btn(portal?'Exit preview':'Customer portal',()=>{portal=!portal;$('#toast').textContent='';go('overview')},'','assets')}</div></header>
+    <main id="main" tabindex="-1"><div class="row context"><b>${portal?'Customer preview':global?'All customers':esc(c.name)} · Simulation</b><span>${icon('time')} 14 May 2026 · ${A.stamp(data.now)} UTC</span></div>
+    ${!global&&A.archived(c)?'<p class="notice">Offboarded · Historical records only</p>':''}${body}</main>`
+  document.title=titles[view]+' | SOC Atlas demo'
+}
+document.onclick=e=>{
+  const b=e.target.closest('[data-act]')
+  if(b)actions[b.dataset.act]?.()
+  else document.body.classList.remove('open')
+}
+document.onkeydown=e=>{
+  if(e.key==='Escape')document.body.classList.remove('open')
+  if(e.target.matches('.chart g')&&['Enter',' '].includes(e.key)){e.preventDefault();actions[e.target.dataset.act]()}
+}
+document.onchange=e=>{
+  const {id,value}=e.target
+  if(id==='tenant')go(['overview','customers','reports','design','cases'].includes(view)?'service':view,data.clients.find(x=>x.id===+value))
+  if(['state','sort'].includes(id)){filter[id]=value;filter.page=1;render();$('#'+id).focus()}
+}
+document.oninput=e=>{
+  if(e.target.id!=='query')return
+  const pos=e.target.selectionStart
+  filter.q=e.target.value;filter.page=1;render();$('#query').focus();$('#query').setSelectionRange(pos,pos)
+}
+render()

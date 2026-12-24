@@ -1,112 +1,86 @@
-(() => {
-'use strict';
-const root = document.getElementById('soc-atlas');
-const tenant = document.getElementById('tenant');
-if (!root || !tenant) return;
-const panel = document.createElement('section');
-panel.id = 'perspective';
-panel.innerHTML = `
-<p class="pv-eyebrow">EXPERIENCE PREVIEW / SYNTHETIC DATA</p>
-<h2>Two perspectives, one workflow</h2>
-<p>Choose a sample client in the MSSP view, then preview what that client could see. This is a concept, not an authenticated customer portal.</p>
-<div class="pv-switch" aria-label="Perspective">
-<button type="button" id="pv-mssp" aria-pressed="true">MSSP workspace</button>
-<button type="button" id="pv-customer" aria-pressed="false">Customer preview</button>
-</div>
-<p class="pv-note">No real tenant isolation is provided by this static demo. Do not enter customer data.</p>
-<div id="pv-body" hidden>
-<h3 id="pv-client"></h3>
-<nav class="pv-nav" aria-label="Customer preview sections">
-<button type="button" data-page="overview">Overview</button>
-<button type="button" data-page="scope">Scope</button>
-<button type="button" data-page="actions">Actions</button>
-<button type="button" data-page="report">Report</button>
-</nav>
-<div id="pv-content" aria-live="polite"></div>
-</div>`;
-root.prepend(panel);
-const style = document.createElement('style');
-style.textContent = `
-#perspective{grid-column:1/-1;margin:0 0 1rem;padding:1.4rem;border:1px solid #31566b;border-radius:12px;background:#132332;color:#e7f0f5}
-#perspective h2,#perspective h3{margin:.4rem 0;color:#e7f0f5}#perspective p{line-height:1.55}
-#perspective .pv-eyebrow{font-size:.75rem;letter-spacing:.12em;color:#71cfe0}
-#perspective .pv-note{font-size:.85rem;color:#b9cbd7}
-#perspective button{padding:.6rem;margin:.2rem;cursor:pointer}
-#perspective button[aria-pressed="true"]{background:#71cfe0;color:#102836}
-#perspective [hidden],#soc-atlas.is-customer > :not(#perspective){display:none!important}
-#pv-content{margin-top:1rem;padding:1rem;border:1px solid #31566b}
-#pv-content pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
-#pv-content dl{display:grid;grid-template-columns:1fr auto}
-#pv-content dd{margin:0}
-`;
-document.head.append(style);
-style.textContent += '#perspective .pv-nav{display:flex;flex-wrap:wrap;gap:.25rem;position:static;background:transparent;padding:0;box-shadow:none}';
-const $ = id => document.getElementById(id);
-const content = $('pv-content');
-let page = 'overview';
-function add(tag, value) {
-const node = document.createElement(tag);
-node.textContent = value;
-content.append(node);
+'use strict'
+function metricCards(list,c){
+  const m=stats(list)
+  return cards([
+    c?['scope','Approved scope',pct(m.approved,m.scope),m.approved+' of '+m.scope+' profiles',()=>go('scope',c)]:
+      ['customers','Managed customers',list.length,list.filter(x=>x.stage==='Live').length+' live · '+list.filter(x=>x.stage==='Onboarding').length+' onboarding',()=>go('customers')],
+    ['assets','Monitored assets',m.seen,pct(m.seen,m.assets)+' of '+m.assets+' declared',()=>go(c?'assets':'customers',c)],
+    ['cases','Open incidents',m.open,'<em>'+m.critical+' critical</em> · '+list.flatMap(x=>x.tickets).filter(t=>t.status==='New').length+' new',()=>{go('cases',c);if(c&&!portal){filter.q=c.name;render()}}],
+    ['service','Response SLA',pct(m.met,m.due),m.met+' of '+m.due+' within target',()=>definitions(list)]
+  ])
 }
-function copy(id) {
-const source = $(id);
-if (!source) return;
-const node = source.cloneNode(true);
-node.removeAttribute('id');
-node.removeAttribute('aria-live');
-node.removeAttribute('hidden');
-node.querySelectorAll('button').forEach(button => button.remove());
-content.append(node);
+function definitions(list){
+  const m=stats(list)
+  show('Metric definitions',facts([['Monitored',m.seen+' declared assets linked to reporting feeds'],['Open',m.open+' unresolved grouped alerts'],['Reporting',m.reporting+' verified feeds with active collectors and approved profiles'],['SLA',m.met+' on time out of '+m.due+' acknowledged or overdue incidents. Pending within target excluded.'],['Targets','P1 15 min · P2 30 min · P3 60 min · P4 120 min'],['Volume','Completed synthetic intervals before the exercise. Historical values stay fixed during simulation.']]))
 }
-function render() {
-content.replaceChildren();
-$('pv-client').textContent = tenant.options[tenant.selectedIndex].textContent;
-panel.querySelectorAll('[data-page]').forEach(button => {
-button.setAttribute('aria-pressed', String(button.dataset.page === page));
-});
-if (page === 'overview') {
-add('h4', 'Inventory visibility');
-add('p', $('coverage').textContent + ' (' + $('ratio').textContent + ')');
-copy('findings');
-copy('sl-summary');
-copy('ops-summary');
-add('p', 'Synthetic inventory comparison, not live ingestion health.');
-add('p', 'Detailed incident and collector views are not implemented in this preview.');
+function chart(list){
+  const n=daily?7:24
+  const series=list.map(c=>A.history(c,daily))
+  const totals=Array.from({length:n},(_,i)=>series.reduce((s,x)=>s+x[i],0))
+  const max=Math.ceil(Math.max(1,...totals)/4000)*4000
+  const label=i=>daily?8+i+' May':String((14+i)%24).padStart(2,'0')+':00'
+  const fmt=x=>x.toLocaleString('en-US')
+  const x=i=>48+i*608/(n-1), y=v=>180-v/max*160
+  const points=totals.map((v,i)=>x(i)+','+y(v)).join(' ')
+  const ticks=Array.from({length:5},(_,i)=>`<path d="M48 ${20+i*40}H656" stroke="#e4eaf1" stroke-dasharray="4 3"/><text x="38" y="${24+i*40}" text-anchor="end">${max*(4-i)/4000}k</text>`).join('')
+  const labels=totals.map((v,i)=>daily||i%4===0||i===23?`<text x="${x(i)}" y="204" text-anchor="middle">${label(i)}</text>`:'').join('')
+  const pointsUI=totals.map((v,i)=>{
+    const name=label(i)+' · '+fmt(v)+' events'
+    const id=actions.push(()=>show(name,table(['Customer','Events'],list.map((c,j)=>[esc(c.name),fmt(series[j][i])]))))-1
+    return `<g tabindex="0" role="button" aria-label="${name}" data-act="${id}"><rect x="${x(i)-300/(n-1)}" width="${608/(n-1)}" y="10" height="172" fill="transparent"/><circle cx="${x(i)}" cy="${y(v)}" r="4"/><title>${name}</title></g>`
+  }).join('')
+  return panel('Event volume',`<div class="volume"><strong>${fmt(totals.reduce((a,b)=>a+b,0))}</strong> simulated events · select a point</div>
+    <svg class="chart" viewBox="0 0 690 216" aria-label="Historical event volume by ${daily?'day':'hour'}"><defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".25"/><stop offset="1" stop-color="currentColor" stop-opacity=".015"/></linearGradient></defs>
+    ${ticks}${labels}<polygon fill="url(#fill)" points="48,180 ${points} 656,180"/><polyline fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" points="${points}"/>${pointsUI}</svg>`,
+    '<div class="range">'+[false,true].map(d=>btn(d?'7 days':'24 hours',()=>{daily=d;render()},d===daily?'on':'')).join('')+'</div>')
 }
-if (page === 'scope') {
-add('h4', 'Documented scope');
-add('p', 'Read-only simulation. Status and compatibility are not verified.');
-copy('scope-list');
+function attention(list){
+  const items=[]
+  for(const {c,t} of incidentRows(list))if(t.status==='New')items.push(['cases',t.severity,t.title,c,()=>incident(c,t)])
+  for(const c of list){
+    const s=c.sources.find(s=>A.health(c,s)!=='Reporting')
+    if(s)items.push(['sources',A.health(c,s),s.name,c,()=>sourceDetail(c,s)])
+    const r=c.scope.find(r=>!A.ready(r)&&!A.excluded(r))
+    if(r)items.push(['scope','Review',A.title(r),c,()=>scopeDetail(c,r)])
+  }
+  return panel('Needs attention',items.length?items.slice(0,4).map(([i,k,t,c,fn])=>btn(`<span class="square">${icon(i)}</span><span>${esc(t)}<small>${portal?i==='cases'?'Incident':i==='scope'?'Onboarding':'Collection':esc(c.name)}</small></span>${pill(k)}${icon('right')}`,fn,'task')).join(''):empty('No new alerts or collection gaps'),'<b>'+items.slice(0,4).length+' highlights</b>')
 }
-if (page === 'actions') {
-add('h4', 'Suggested follow-up');
-add('p', $('action').textContent);
-add('p', 'Customer: clarify missing technical details with the provider. These are examples, not assigned tasks.');
-copy('scope-list');
+function overviewPage(c){
+  const list=portal?[c]:active(),m=stats(list)
+  return heading(portal?esc(c.name):'Executive overview',portal?'Security coverage and service updates · '+c.stage:'Monitoring coverage and response across managed environments.',
+    portal?btn('Service requests',()=>go('service'),'primary','service'):btn('View analytics',()=>go('reports'),'primary','reports'))+
+    metricCards(list,portal?c:null)+
+    '<div class="pair">'+chart(list)+attention(list)+'</div>'+
+    (portal?panel('Connected products',table(['Technology','Feed','Last event','Health'],c.sources.map(s=>[esc(A.title(profile(c,s))),btn(esc(s.name),()=>sourceDetail(c,s),'link'),lastEvent(s),pill(A.health(c,s))])),link(m.reporting+' / '+m.sources+' reporting →','sources')):customerGrid(list,true))
 }
-if (page === 'report') {
-add('h4', 'Scope validation report');
-const generator = $('scope-report-button');
-if (generator) generator.click();
-const report = $('scope-report');
-add('pre', report && report.value ? report.value : 'No scope report available.');
+function reportPage(c){
+  const list=portal?[c]:active(),m=stats(list)
+  function exportReport(){
+    download('service',{simulation:true,asOf:A.stamp(data.now)+' UTC',summary:m,customers:list.map(x=>({
+      name:x.name,stage:x.stage,metrics:stats([x]),hourlyEvents:A.history(x),dailyEvents:A.history(x,true),scope:scopeReport(x),
+      feeds:x.sources.map(s=>({name:s.name,health:A.health(x,s),last:lastEvent(s),destination:s.destination})),
+      incidents:x.tickets.map(t=>({id:t.id,title:t.title,status:t.status,severity:t.severity,responseMinutes:t.delay,sla:target(t)}))
+    }))})
+  }
+  const measures=[['Asset coverage',m.seen,m.assets],['Feeds reporting',m.reporting,m.sources],['Scope approved',m.approved,m.scope],['Response SLA',m.met,m.due]]
+  return heading('Service analytics',portal?esc(c.name):'Current service levels and historical ingestion across active customers.',btn('Definitions',()=>definitions(list))+btn('Export JSON',exportReport,'primary','export'))+
+    '<div class="pair">'+chart(list)+panel('Delivery indicators',measures.map(([k,x,y])=>`<div class="measure"><div class="row"><strong>${k}</strong>${x} / ${y} · ${pct(x,y)}</div>${bar(x,y)}</div>`).join(''))+'</div>'+
+    panel('First response by priority',table(['Priority','Target','Open','On time','Missed','Awaiting response','SLA'],Object.keys(A.sla).map((k,i)=>{
+      const ts=list.flatMap(x=>x.tickets.filter(t=>t.severity===k)),count=x=>ts.filter(t=>target(t)===x).length
+      return [pill(k)+' P'+(i+1),A.sla[k]+' min',ts.filter(t=>t.status!=='Resolved').length,count('Met'),count('Missed'),count('Pending'),pct(count('Met'),count('Met')+count('Missed'))]
+    })),link('View incidents →','cases'))+(portal?'':customerGrid(list,true))
 }
+function architecture(){
+  const m=stats(active())
+  const flows=[['scope','01','Technical scope',m.approved+' approved profiles','Exact technology, release and module','scope'],['sources','02','Collection',m.reporting+' reporting feeds','Simulated relays and event verification','sources'],['assets','03','Assurance',m.seen+' observed assets','Declared inventory and rule readiness','assets'],['cases','04','Response',m.open+' open incidents','Assignment, escalation and closure','cases']]
+  return heading('Platform architecture','How the exercise connects onboarding, monitoring and service delivery.')+
+    panel('Operational data flow',`<div class="flow">${flows.map(([i,n,t,k,p,v])=>btn(`<span>${icon(i)} ${n} →</span><h3>${t}</h3><strong>${k}</strong><p>${p}</p>`,()=>go(v),'node')).join('')}</div>
+    <div class="spine">Shared exercise state · Customer → Profile revision → Feed → Asset / incident</div>
+    <div class="dual">${btn('Provider console · portfolio and operations',()=>go('overview'))}${btn('Customer preview · scoped service records',()=>{portal=true;go('overview')})}</div>`,pill('Browser simulation'))+
+    panel('Deployment boundaries',table(['Layer','Current implementation','Production requirement'],[
+      ['Experience','Static browser application · in-memory edits','Authenticated sessions and role checks'],
+      ['Data','Synthetic tenant projections · shared browser memory','Tenant isolation enforced in APIs and storage'],
+      ['Collection','Generated history and manual event simulation','Managed connectors, queues and secret storage'],
+      ['Evidence','Session timeline and JSON reports','Durable audit trail and access-controlled exports']
+    ]))
 }
-function setMode(customer) {
-root.classList.toggle('is-customer', customer);
-$('pv-body').hidden = !customer;
-$('pv-mssp').setAttribute('aria-pressed', String(!customer));
-$('pv-customer').setAttribute('aria-pressed', String(customer));
-if (customer) render();
-}
-$('pv-mssp').addEventListener('click', () => setMode(false));
-$('pv-customer').addEventListener('click', () => setMode(true));
-panel.querySelectorAll('[data-page]').forEach(button => {
-button.addEventListener('click', () => { page = button.dataset.page; render(); });
-});
-tenant.addEventListener('change', () => {
-if (root.classList.contains('is-customer')) render();
-});
-setMode(false);
-})();

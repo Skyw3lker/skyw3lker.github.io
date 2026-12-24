@@ -50,7 +50,7 @@ const Atlas = (() => {
     ['Beacon Freight','Logistics',45,0,0,3,'Live'],
     ['Cobalt Health','Healthcare',16,1,1,0,'Live'],
     ['Delta Harbor','Maritime',36,0,0,0,'Onboarding'],
-    ['Ember Vale','Energy',54,0,0,1,'Live'],
+    ['Ember Vale','Energy',54,0,0,0,'Live'],
     ['Fjord Works','Manufacturing',24,0,0,0,'Onboarding']
   ]
   const stamp = n=>new Date(Date.UTC(2026,4,14,14,n)).toISOString().slice(11,16)
@@ -82,7 +82,7 @@ const Atlas = (() => {
         const age=closed?190+k*14+i*4:5+n*7
         const severity=['Critical','High','Medium','Low','High','Medium'][n%6]
         const status=closed?'Resolved':k===0&&i%2===0?'New':i===1&&k===1?'Escalated':'Investigating'
-        const delay=status==='New'?null:closed&&k===3?74:6+n%6
+        const delay=status==='New'?null:closed&&k===3&&i!==4?74:6+n%6
         const open=-age
         const log=[{at:open,text:'Alert grouped into incident'}]
         if(delay!==null)log.push({at:open+delay,text:'Acknowledged by response team'})
@@ -135,7 +135,7 @@ const Atlas = (() => {
     const r=c.scope.find(x=>x.id===id)
     if(!ready(r)||archived(c)||!name.trim())return false
     const s=c.sources.find(x=>x.scope===id)
-    const values={name,scope:id,revision:r.revision,state:'Pending',relay,last:null,destination:c.destination,note:''}
+    const values={name,scope:id,profile:{...r},revision:r.revision,state:'Pending',relay,last:null,destination:c.destination,note:''}
     if(s)Object.assign(s,values)
     else {
       const key=c.seq++
@@ -147,7 +147,11 @@ const Atlas = (() => {
   }
   function init(){
     const data=seed()
-    for(const c of data.clients)for(const s of c.sources)s.seeded=s.state!=='Pending'
+    for(const c of data.clients)for(const s of c.sources){
+      s.profile={...c.scope.find(r=>r.id===s.scope)}
+      s.seeded=s.state!=='Pending'
+      if(!s.seeded)s.last=null
+    }
     return data
   }
   return {catalog,fields,preset,title,validate,ready,excluded,base,stamp,archived,customer,record,sla,missed,health,seen,history,stats,saveScope,candidate,init}

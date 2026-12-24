@@ -1,74 +1,78 @@
-(() => {
-'use strict';
-const root = document.getElementById('soc-atlas');
-const tenant = document.getElementById('tenant');
-if (!root || !tenant) return;
-const panel = document.createElement('section');
-panel.id = 'ops-lab';
-panel.innerHTML = `
-<small>OPERATIONS WALKTHROUGH / SYNTHETIC DATA</small>
-<h2>From onboarding to service review</h2>
-<p>Explore a lightweight service lifecycle, collector signal and incident workflow for the selected sample client. These are independent simulations, not live operations.</p>
-<p id="ops-client"></p>
-<div class="ops-grid">
-<article><h3>Customer lifecycle</h3><p id="ops-stage"></p><p id="ops-next"></p><button type="button" id="ops-advance">Advance demo stage</button></article>
-<article><h3>Collector signal</h3><p id="ops-health"></p><p>Example infrastructure signal only; it is not connected to the source inventory or a real collector.</p><button type="button" id="ops-toggle">Toggle sample signal</button></article>
-<article><h3>Incident desk</h3><p id="ops-case"></p><p>Review the example and move it through triage. No alert, ticket or notification is created.</p><button type="button" id="ops-triage">Advance triage</button></article>
-</div>
-<p><button type="button" id="ops-reset">Reset lifecycle stage</button></p><div id="ops-summary" hidden></div>
-<h3>Explore the SOC workflow</h3>
-<p>These areas show how the pieces fit together. The public demo is disconnected; a concept is not a production capability.</p>
-<details><summary>Customer management and lifecycle</summary><p>Select a sample client, validate scope, prepare sources, monitor and review offboarding. The stage control is a demo checklist; it does not provision, revoke access or delete data.</p></details>
-<details><summary>Infrastructure, integrations and administration</summary><p>Collector health, configuration and integrations affect whether telemetry reaches the SOC. The signal above is simulated; credentials, deployment and real integrations are not managed here.</p></details>
-<details><summary>Environment and ingestion visibility</summary><p>Compare expected and observed assets in Coverage review, then search and filter simulated log sources in the source lab. Its states do not measure live ingestion.</p></details>
-<details><summary>Detection and incident operations</summary><p>Coverage review illustrates detection gaps, while the incident desk illustrates triage. The reference application exposes use-case and rule-health views; this page does not execute rules or manage real incidents.</p></details>
-<details><summary>Service delivery, reports and responsibilities</summary><p>Generate a scope validation report in the scope lab and review the customer preview for examples of follow-up. Metrics, reports and actions are synthetic and are not assigned or sent.</p></details>
-<h3>Sample service portfolio</h3><p>Use the client selector above to inspect a sample. All states reset on refresh.</p><div id="ops-portfolio"></div>
-<p class="ops-note">This browser demo is disconnected. Authentication, isolation, persistence, authorization and operational integrations require backend controls.</p>
-`;
-root.append(panel);
-const style = document.createElement('style');
-style.textContent = `
-#ops-lab{grid-column:1/-1;margin:1.5rem 0;padding:1.4rem;border:1px solid #31566b;border-radius:12px;background:#123232;color:#e7f0f5}
-#ops-lab .ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem}
-#ops-lab article,#ops-portfolio p{padding:1rem;border:1px solid #31566b;border-radius:8px;background:#0d1a25}
-#ops-lab button{margin:.3rem .4rem .3rem 0;padding:.6rem .8rem;border:1px solid #54cce0;border-radius:5px;background:#17445a;color:#fff;cursor:pointer}
-#ops-lab details{border-top:1px solid #31566b;padding:.7rem 0}#ops-lab summary{cursor:pointer;font-weight:600}
-#ops-lab p{line-height:1.55}#ops-lab small{color:#71cfe0;letter-spacing:.12em}#ops-lab [hidden]{display:none!important}
-#ops-lab #ops-stage{min-height:3.2em}#ops-lab #ops-next{min-height:6.5em}
-`;
-document.head.append(style);
-const setup = document.createElement('article');
-setup.innerHTML = '<h3>Integration readiness</h3><p id="ops-ready"></p><p>Sample configuration only; no credentials or integrations are changed.</p><button type="button" id="ops-config">Toggle demo readiness</button>';
-panel.querySelector('.ops-grid').append(setup);
-const $ = id => document.getElementById(id);
-const stages = ['Scope review', 'Source preparation', 'Monitoring', 'Offboarding review'];
-const cases = ['Repeated sign-in failures', 'Suspicious process alert', 'Unusual network connection'];
-const states = ['New', 'Investigating', 'Closed'];
-const data = [{stage:2, health:true, ready:true, triage:0}, {stage:1, health:false, ready:false, triage:1}, {stage:0, health:true, ready:false, triage:0}];
-const next = ['Resolve scope gaps before onboarding.', 'Prepare an approved scope candidate, then add a pending source.', 'Review coverage and source states against evidence.', 'Review handover; no access revocation or deletion occurs.'];
-const selected = () => Math.min(2, Math.max(0, tenant.selectedIndex));
-function render() {
-const i = selected(), d = data[i];
-$('ops-client').textContent = 'Selected sample client: ' + tenant.options[i].textContent;
-$('ops-stage').textContent = 'Demo stage: ' + stages[d.stage];
-$('ops-next').textContent = next[d.stage];
-$('ops-health').textContent = 'Sample collector: ' + (d.health ? 'Healthy signal' : 'Stale signal');
-$('ops-ready').textContent = 'Demo readiness: ' + (d.ready ? 'Ready for review' : 'Pending');
-$('ops-case').textContent = 'Example: ' + cases[i] + ' | ' + states[d.triage];
-$('ops-summary').textContent = 'Simulated service: ' + stages[d.stage] + ' | Collector: ' + (d.health ? 'Healthy' : 'Stale') + ' | Integration: ' + (d.ready ? 'Ready for review' : 'Pending') + ' | Example incident: ' + cases[i] + ' (' + states[d.triage] + '). No live data.';
-$('ops-portfolio').replaceChildren(...data.map((x,j) => {
-const p = document.createElement('p');
-p.textContent = tenant.options[j].textContent + ' | ' + stages[x.stage] + ' | Collector: ' + (x.health ? 'Healthy' : 'Stale') + ' | Incident: ' + states[x.triage];
-return p;
-}));
+'use strict'
+const incidentRows=list=>list.flatMap(c=>c.tickets.map(t=>({c,t}))).sort((a,b)=>Number(a.t.status==='Resolved')-Number(b.t.status==='Resolved')||A.sla[a.t.severity]-A.sla[b.t.severity])
+const target=t=>A.missed(t,data.now)?'Missed':t.delay===null?'Pending':'Met'
+const priority=t=>'P'+(Object.keys(A.sla).indexOf(t.severity)+1)
+function incidentPage(c){
+  const list=portal?[c]:active(),rows=incidentRows(list),m=stats(list)
+  return heading(portal?'Security incidents':'Incident queue',portal?'Follow investigation progress and response commitments.':'Grouped alerts across active customers · Priority follows severity.',!portal?btn('Advance 15 min',()=>{data.now+=15;render();toast('Exercise clock advanced')},'','time'):'')+
+    cards(['New','Investigating','Escalated','Resolved'].map((state,i)=>['cases',state,rows.filter(x=>x.t.status===state).length,['Awaiting response','Assigned to analyst','Lead review','Investigation complete'][i],()=>{filter={state};render()}]))+
+    grid('Incident management',['Alert / incident',...(portal?[]:['Customer']),'Severity','Status','Assigned to','Response / target','SLA'],rows.map(({c,t})=>({
+      text:[t.title,c.name,t.id,t.status,t.severity,t.owner,target(t)].join(' '),state:t.status,
+      cells:[btn(esc(t.title),()=>incident(c,t),'link')+'<small>INC-'+t.id+' · '+A.stamp(t.open)+' UTC</small>',...(portal?[]:[esc(c.name)]),pill(t.severity)+' '+priority(t),pill(t.status),t.owner,(t.delay??data.now-t.open)+' / '+A.sla[t.severity]+' min',pill(target(t))]
+    })),btn('Clear filters',()=>{filter={};render()}))
 }
-['ops-stage','ops-health','ops-ready','ops-case'].forEach(id => $(id).setAttribute('aria-live','polite'));
-$('ops-advance').onclick = () => { const d = data[selected()]; d.stage = (d.stage + 1) % stages.length; render(); };
-$('ops-reset').onclick = () => { data[selected()].stage = 0; render(); };
-$('ops-toggle').onclick = () => { const d = data[selected()]; d.health = !d.health; render(); };
-$('ops-config').onclick = () => { const d = data[selected()]; d.ready = !d.ready; render(); };
-$('ops-triage').onclick = () => { const d = data[selected()]; d.triage = (d.triage + 1) % states.length; render(); };
-tenant.addEventListener('change', render);
-render();
-})();
+function incident(c,t){
+  const s=c.sources.find(x=>x.id===t.source)
+  const html=pill(t.severity)+' '+pill(t.status)+facts([['Customer',c.name],['Priority',priority(t)],['Owner',t.owner],['First response',(t.delay===null?'Waiting':t.delay+' min')+' · '+target(t)],['Target',A.sla[t.severity]+' min']])+btn('Alert source · '+esc(s.name),()=>sourceDetail(c,s),'link')+'<h3>Investigation history</h3>'+timeline(t.log)
+  if(portal||t.status==='Resolved'||A.archived(c))return show('INC-'+t.id+' · '+t.title,html)
+  const stages=t.status==='Escalated'?['Escalated','Resolved']:['Investigating','Escalated','Resolved']
+  show('INC-'+t.id+' · '+t.title,html+select('owner',['SOC team','Response lead','Detection team'],t.owner,'Assign to')+select('stage',stages,t.status,'Next status')+input('note','','Investigation note · required for closure'),'Update incident',v=>{
+    if(v.stage==='Resolved'&&!v.note)return 'Document the resolution first.'
+    if(t.delay===null)t.delay=data.now-t.open
+    t.status=v.stage;t.owner=v.stage==='Escalated'?'Response lead':v.owner
+    t.log.push({at:data.now,text:t.status+' · '+t.owner+(v.note?' · '+v.note:'')})
+    change(c,'INC-'+t.id+' · '+t.status,'cases')
+  })
+}
+const timeline=items=>items.length?items.map(x=>`<div class="event"><time>${A.stamp(x.at)}</time>${esc(x.text)}</div>`).join(''):empty()
+function healthLabel(c){
+  const m=stats([c])
+  return A.archived(c)?'Paused':m.critical||m.stale||c.rules.some(x=>!x.enabled)||c.assets.some(a=>!a.expected)||c.requests.some(r=>r.status!=='Complete')?'At risk':c.stage==='Onboarding'||m.approved<m.scope||m.reporting<m.sources||m.approved>m.reporting?'Onboarding':'Healthy'
+}
+const identity=c=>`<span class="identity"><i class="c${c.id%5}">${esc(c.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</i><span>${link(esc(c.name),'service',c)}<small>${esc(c.sector)}</small></span></span>`
+function customerGrid(list,compact=false){
+  const rows=list.map(c=>{
+    const m=stats([c])
+    return {text:c.name+' '+c.sector+' '+c.destination+' '+healthLabel(c),state:c.stage,cells:[identity(c),pill(healthLabel(c)),...(compact?[]:[pill(c.stage),link(m.approved+' / '+m.scope,'scope',c)]),
+      link(m.seen+' / '+m.assets,'assets',c)+bar(m.seen,m.assets),link(m.reporting+' / '+m.sources,'sources',c),
+      btn(m.open+' open',()=>{go('cases',c);filter.q=c.name;render()},'link'),pct(m.met,m.due),btn('Open',()=>go('service',c),'link','right')]}
+  })
+  const heads=['Customer','Health',...(compact?[]:['Service','Approved']),'Coverage','Feeds','Incidents','SLA','Workspace']
+  return compact?panel('Customer health',table(heads,rows.map(r=>r.cells)),link('Manage customers →','customers')):grid('Customer portfolio',heads,rows)
+}
+function customerPage(){
+  const list=active(),m=stats(list)
+  return heading('Customer management','Review delivery, onboarding and operational risk across the portfolio.',btn('Add customer',addCustomer,'primary','add'))+
+    cards([['customers','Managed customers',list.length,data.clients.length-list.length+' offboarded',()=>{filter={};render()}],
+      ['scope','Onboarding',list.filter(c=>c.stage==='Onboarding').length,'Implementation in progress',()=>{filter={state:'Onboarding'};render()}],
+      ['service','At risk',list.filter(c=>healthLabel(c)==='At risk').length,'Delivery exceptions',()=>{filter={q:'At risk'};render()}],
+      ['cases','Open incidents',m.open,m.critical+' critical',()=>go('cases')]])+customerGrid(data.clients)+
+    panel('Recent service activity',timeline(data.clients.flatMap(c=>c.audit.map(a=>({...a,text:c.name+' · '+a.text}))).sort((a,b)=>b.at-a.at).slice(0,4)))
+}
+function addCustomer(){
+  show('Onboard customer','<p>Use fictional details only. No data is sent to a server.</p>'+input('name','','Customer',true)+input('sector','','Sector',true)+select('destination',['IBM QRadar','Elastic'],null,'Destination'),'Start onboarding',v=>{
+    if(data.clients.some(c=>c.name.toLowerCase()===v.name.toLowerCase()))return 'Name already in use.'
+    const c=A.customer(v.name,v.sector,data.clients.length+1,v.destination)
+    data.clients.push(c);change(c,'Onboarding started','scope')
+  })
+}
+function servicePage(c){
+  const m=stats([c]),paused=A.archived(c)
+  const actionable=!paused&&!portal
+  function stage(){
+    const next=paused?'Onboarding':c.stage==='Live'?'Offboarded':'Live'
+    if(next==='Live'&&(!m.scope||m.approved<m.scope||m.sources!==m.scope||m.reporting<m.sources||c.collectors.some(x=>!x.up)))return show('Readiness check','<p>Approve all in-scope profiles, verify their feeds and bring both collectors online.</p>'+link('Review scope','scope',c))
+    if(next==='Offboarded'&&(m.open||c.requests.some(x=>x.status!=='Complete')))return show('Open work','<p>Resolve incidents and complete service requests before offboarding.</p>'+link('Review incidents','cases',c))
+    show('Change service','<p>'+esc(c.name)+' · '+c.stage+' → '+next+'. Offboarding pauses monitoring and retains history.</p>','Confirm',()=>{c.stage=next;change(c,'Service · '+next)})
+  }
+  function request(){
+    show('Service request',select('type',['Review monitoring gap','Add technology','Schedule service review','Review incident'],null,'Request type')+input('note','','Fictional details',true),'Create request',v=>{
+      c.requests.unshift({...v,status:'New',at:data.now});change(c,'Request created')
+    })
+  }
+  return heading(portal?'Service requests':esc(c.name),esc(c.sector)+' · '+c.destination+' · '+c.stage,portal?'':btn(paused?'Reopen':c.stage==='Live'?'Offboard':'Activate service',stage))+
+    metricCards([c],c)+
+    panel('Service requests',table(['Request','Submitted','Status','Details','Action'],c.requests.map(r=>[r.type,A.stamp(r.at),pill(r.status),esc(r.note),actionable&&r.status!=='Complete'?btn(r.status==='New'?'Assign to SOC':'Complete',()=>{r.status=r.status==='New'?'Assigned':'Complete';change(c,r.type+' · '+r.status)}):'—'])),paused?'':btn('New request',request,'primary','add'))+
+    panel('Collection network',table(['Collector','Status','Feeds','Action'],c.collectors.map((x,i)=>[x.id,pill(paused?'Paused':x.up?'Online':'Offline'),c.sources.filter(s=>s.relay===i).length,actionable?btn(x.up?'Simulate outage':'Restore',()=>{x.up=!x.up;change(c,x.id+(x.up?' restored':' offline'))}):link('Inspect feeds','sources') ])),link('Review scope →','scope'))+
+    (portal?'':panel('Service history',timeline(c.audit)))
+}
