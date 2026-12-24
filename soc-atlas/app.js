@@ -7,6 +7,9 @@ const stats=list=>A.stats(list,data.now)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const pct=(x,y)=>y?Math.round(x/y*100)+'%':'—'
 const paths={
+ master:'M3 3h18v12H3z M8 21h8M12 15v6M7 11V8m5 3V6m5 5V9',
+ mitre:'M2 2h20v20H2zM2 9h20M2 15h20M9 2v20M15 2v20',
+ engineering:'M3 6h18M3 12h18M3 18h18M8 4v4m8 2v4m-8 2v4',
  overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  customers:'M3 21V4h11v17M14 10h7v11H2M7 8h3M7 12h3M7 16h3',
  scope:'M4 3h16v18H4z M8 11l3 3 5-6',
@@ -66,6 +69,7 @@ function change(c,text,v=view){
 }
 function go(v,c){
   modal.close();modal.replaceChildren();submit=null;filter={};view=v;if(c)cid=c.id
+  history.replaceState(null,'',location.pathname+location.search+(portal?'':'#'+v))
   render();$('main').focus();window.scrollTo(0,0)
 }
 function download(name,obj){
@@ -76,21 +80,25 @@ function download(name,obj){
 }
 function render(){
   actions=[]
-  const c=client(),titles=portal?{overview:'Security overview',scope:'Onboarding',sources:'Connections',assets:'Coverage',cases:'Incidents',service:'Service requests',reports:'My reports'}:
-    {overview:'Executive overview',customers:'Customers',cases:'Incident queue',scope:'Scope validation',sources:'Log sources',assets:'Coverage',service:'Service delivery',reports:'Analytics',design:'Architecture'}
-  if(!Object.hasOwn(titles,view))view='overview'
-  const global=!portal&&['overview','customers','reports','design','cases'].includes(view)
-  const body={overview:overviewPage,customers:customerPage,cases:incidentPage,scope:scopePage,sources:sourcePage,assets:assetPage,service:servicePage,reports:reportPage,design:architecture}[view](c)
+  data.clients.filter(x=>x.id<=A.base.length).forEach(seedRules)
+  const c=client(),titles=portal?{overview:'Security overview',scope:'Onboarding',sources:'Connections',assets:'Coverage',mitre:'MITRE coverage',cases:'Incidents',service:'Service requests',reports:'My reports'}:
+    {overview:'Executive overview',master:'MSSP master view',customers:'Customers',cases:'Incident queue',scope:'Scope validation',sources:'Log sources',assets:'Coverage',mitre:'MITRE coverage',engineering:'Detection engineering',service:'Service delivery',reports:'Analytics',design:'Architecture'}
+  const sub={rules:'Rule health',ops:'Rule operations',noise:'Noise',engine:'Engine health',telemetry:'Telemetry coverage',readiness:'Readiness'}
+  const tab=!portal&&Object.hasOwn(sub,view)
+  if(!Object.hasOwn(titles,view)&&!tab)view='overview'
+  const global=!portal&&['master','overview','customers','reports','design','cases'].includes(view)
+  const body=tab?engineeringPage(c):{master:masterPage,mitre:matrixPage,engineering:engineeringPage,overview:overviewPage,customers:customerPage,cases:incidentPage,scope:scopePage,sources:sourcePage,assets:assetPage,service:servicePage,reports:reportPage,design:architecture}[view](c)
+  const page=tab?'engineering':view
   document.body.className=portal?'portal':''
   $('#root').innerHTML=`<aside><div class="logo"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="18" r="16"/><ellipse cx="18" cy="18" rx="7" ry="16" transform="rotate(33 18 18)"/><path d="M5 9Q10 23 31 27M4 24Q22 24 30 8"/></svg>SOC Atlas</div>
-    <nav>${Object.entries(titles).map(([k,t])=>(k==='overview'?'<b>'+(portal?'Customer portal':'MSSP operations')+'</b>':k==='scope'&&!portal?'<b>Customer workspace</b>':k==='reports'&&!portal?'<b>Insights</b>':'')+btn(t,()=>go(k),view===k?'chosen':'',k)).join('')}</nav>
+    <nav>${Object.entries(titles).map(([k,t])=>(k==='overview'?'<b>'+(portal?'Customer portal':'MSSP operations')+'</b>':k==='scope'&&!portal?'<b>Customer workspace</b>':k==='reports'&&!portal?'<b>Insights</b>':'')+btn(t,()=>go(k),page===k?'chosen':'',k)).join('')}</nav>
     <footer><strong>Interactive demo</strong><p>Fictional data only. Changes reset on refresh.</p>${portal?'':btn('Reset exercise',()=>show('Reset exercise?','Discard all edits for all demo customers.','Reset all',()=>{data=A.init();cid=1;daily=false;go('overview')}),'','reset')+'<a href="../">Back to portfolio ↗</a>'}</footer></aside>
-    <header>${btn('Menu',()=>document.body.classList.toggle('open'),'menu','menu')}<span class="crumb">${portal?'Customer portal':global?'Provider console':'Customer workspace'} ${icon('right')} <strong>${titles[view]}</strong></span>
+    <header>${btn('Menu',()=>document.body.classList.toggle('open'),'menu','menu')}<span class="crumb">${portal?'Customer portal':global?'Provider console':'Customer workspace'} ${icon('right')} <strong>${titles[page]}</strong></span>
     <div class="tools">${portal?'<strong>'+esc(c.name)+'</strong>':`<select id="tenant" aria-label="Workspace customer">${data.clients.map(x=>`<option value="${x.id}" ${c===x?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`}
-    ${btn(portal?'Exit preview':'Customer portal',()=>{portal=!portal;$('#toast').textContent='';go('overview')},'','assets')}</div></header>
+    ${portal?'':btn('Master',()=>go('master'),view==='master'?'primary':'','master')}${btn(portal?'Exit preview':'Customer portal',()=>{portal=!portal;$('#toast').textContent='';go('overview')},'','assets')}</div></header>
     <main id="main" tabindex="-1"><div class="row context"><b>${portal?'Customer preview':global?'All customers':esc(c.name)} · Simulation</b><span>${icon('time')} 14 May 2026 · ${A.stamp(data.now)} UTC</span></div>
     ${!global&&A.archived(c)?'<p class="notice">Offboarded · Historical records only</p>':''}${body}</main>`
-  document.title=titles[view]+' | SOC Atlas demo'
+  document.title=titles[page]+' | SOC Atlas demo'
 }
 document.onclick=e=>{
   const b=e.target.closest('[data-act]')
@@ -103,12 +111,23 @@ document.onkeydown=e=>{
 }
 document.onchange=e=>{
   const {id,value}=e.target
-  if(id==='tenant')go(['overview','customers','reports','design','cases'].includes(view)?'service':view,data.clients.find(x=>x.id===+value))
+  if(id==='tenant')go(['master','overview','customers','reports','design','cases'].includes(view)?'service':view,data.clients.find(x=>x.id===+value))
+  if(id==='tactic'){filter.tactic=value;render();$('#tactic').focus()}
   if(['state','sort'].includes(id)){filter[id]=value;filter.page=1;render();$('#'+id).focus()}
 }
 document.oninput=e=>{
+  if(e.target.id==='techSearch'){
+    const pos=e.target.selectionStart
+    filter.tech=e.target.value;render();$('#techSearch').focus();$('#techSearch').setSelectionRange(pos,pos);return
+  }
   if(e.target.id!=='query')return
   const pos=e.target.selectionStart
   filter.q=e.target.value;filter.page=1;render();$('#query').focus();$('#query').setSelectionRange(pos,pos)
 }
-render()
+function deepLink(){
+  if(location.hash==='#main')return
+  const key=location.hash.slice(1)
+  go(({portfolio:'master',assurance:'mitre','internal-health':'engine','rule-health':'rules','rule-ops':'ops',usecases:'engineering'})[key]||key||'overview')
+}
+window.onhashchange=deepLink
+deepLink()

@@ -56,7 +56,7 @@ function assetPage(c){
     panel('Next verification',`<div class="measure">${next}</div>`,writable&&rename?btn('Verify rename',verifyRename):link('Inspect feeds','sources'))+
     panel('Detection readiness',table(['Detection','Configuration','Input feed','Health'],c.rules.map(r=>{
       const s=c.sources.find(x=>x.id===r.source)
-      return [esc(r.name),pill(r.enabled?'Enabled':'Disabled'),btn(esc(s.name),()=>sourceDetail(c,s),'link'),pill(A.health(c,s))]
+      return [btn(esc(r.name),()=>technique(c,r.tech),'link'),pill(r.enabled?'Enabled':'Disabled'),btn(esc(s.name),()=>sourceDetail(c,s),'link'),pill(A.health(c,s))]
     })))+
     grid('Asset reconciliation',['Asset','Feed','Declared','Observation'],c.assets.map(a=>{
       const s=c.sources.find(x=>x.id===a.source),state=A.seen(c,a)?'Reporting':'Silent'
