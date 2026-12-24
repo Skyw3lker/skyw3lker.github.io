@@ -70,8 +70,9 @@ add('h4', 'Inventory visibility');
 add('p', $('coverage').textContent + ' (' + $('ratio').textContent + ')');
 copy('findings');
 copy('sl-summary');
+copy('ops-summary');
 add('p', 'Synthetic inventory comparison, not live ingestion health.');
-add('p', 'Incident and collector views are not implemented in this preview.');
+add('p', 'Detailed incident and collector views are not implemented in this preview.');
 }
 if (page === 'scope') {
 add('h4', 'Documented scope');
