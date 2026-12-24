@@ -7,6 +7,7 @@ const stats=list=>A.stats(list,data.now)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const pct=(x,y)=>y?Math.round(x/y*100)+'%':'—'
 const paths={
+ status:'M2 12h5l3-8 4 16 3-8h5',inventory:'M3 4h18v13H3z M12 17v4M8 21h8',integrations:'M3 4h7v7H3z M14 13h7v7h-7z M7 11v6h7',framework:'M3 3h18v18H3zM7 8h10M7 12h7M7 16h9',library:'M5 2h10l4 4v16H5zM9 10h6m-6 4h6m-6 4h4',
  master:'M3 3h18v12H3z M8 21h8M12 15v6M7 11V8m5 3V6m5 5V9',
  mitre:'M2 2h20v20H2zM2 9h20M2 15h20M9 2v20M15 2v20',
  engineering:'M3 6h18M3 12h18M3 18h18M8 4v4m8 2v4m-8 2v4',
@@ -41,6 +42,8 @@ function grid(title,heads,rows,extra=''){
   const list=rows.filter(r=>(state==='All statuses'||r.state===state)&&r.text.toLowerCase().includes(q.toLowerCase()))
   const statuses=[...new Set(['All statuses',...rows.map(r=>r.state),state])]
   if(sort!=='Default')list.sort((a,b)=>a.text.localeCompare(b.text)*(sort==='A–Z'?1:-1))
+  if(filter.column!==undefined)list.sort((a,b)=>filter.direction*textCell(a.cells[filter.column]).localeCompare(textCell(b.cells[filter.column]),'en',{numeric:true}))
+  gridRecords=[heads,...list.map(r=>r.cells.map(textCell))]
   const pages=Math.max(1,Math.ceil(list.length/8)),page=Math.min(filter.page||1,pages)
   return panel(title,`<div class="tools filters"><input id="query" aria-label="Search records" placeholder="Search records…" value="${esc(q)}"><select id="state" aria-label="Filter status">${options(statuses,state)}</select><select id="sort" aria-label="Sort by name">${options(['Default','A–Z','Z–A'],sort)}</select>${extra}</div>`+
     table(heads,list.slice((page-1)*8,page*8).map(r=>r.cells))+`<div class="row foot">${list.length} records <div class="tools">${page>1?btn('Previous',()=>turn(page-1)):''}${page} / ${pages}${page<pages?btn('Next',()=>turn(page+1)):''}</div></div>`)
@@ -80,14 +83,16 @@ function download(name,obj){
 }
 function render(){
   actions=[]
+  gridRecords=[]
   data.clients.filter(x=>x.id<=A.base.length).forEach(seedRules)
-  const c=client(),titles=portal?{overview:'Security overview',scope:'Onboarding',sources:'Connections',assets:'Coverage',mitre:'MITRE coverage',cases:'Incidents',service:'Service requests',reports:'My reports'}:
-    {overview:'Executive overview',master:'MSSP master view',customers:'Customers',cases:'Incident queue',scope:'Scope validation',sources:'Log sources',assets:'Coverage',mitre:'MITRE coverage',engineering:'Detection engineering',service:'Service delivery',reports:'Analytics',design:'Architecture'}
+  const c=client(),titles=portal?{overview:'Security overview',scope:'Onboarding',sources:'Connections',assets:'Coverage',mitre:'MITRE coverage',cases:'Incidents',service:'Service requests',reports:'My reports',library:'Report library'}:
+    {overview:'Executive overview',master:'MSSP master view',customers:'Customers',cases:'Incident queue',scope:'Scope validation',status:'System status',inventory:'Assets',sources:'Log sources',integrations:'Integrations',assets:'Coverage',mitre:'MITRE coverage',framework:'Use cases',engineering:'Detection engineering',service:'Service delivery',reports:'Analytics',library:'Report library',design:'Architecture'}
   const sub={rules:'Rule health',ops:'Rule operations',noise:'Noise',engine:'Engine health',telemetry:'Telemetry coverage',readiness:'Readiness'}
   const tab=!portal&&Object.hasOwn(sub,view)
   if(!Object.hasOwn(titles,view)&&!tab)view='overview'
   const global=!portal&&['master','overview','customers','reports','design','cases'].includes(view)
-  const body=tab?engineeringPage(c):{master:masterPage,mitre:matrixPage,engineering:engineeringPage,overview:overviewPage,customers:customerPage,cases:incidentPage,scope:scopePage,sources:sourcePage,assets:assetPage,service:servicePage,reports:reportPage,design:architecture}[view](c)
+  const pages={master:()=>masterPage()+benchmarks(),mitre:()=>matrixPage(c)+assuranceSummary(c),engineering:engineeringPage,overview:()=>overviewPage(c)+(portal?posture(c):''),customers:customerPage,cases:incidentPage,scope:scopePage,sources:()=>portal?sourcePage(c):inventoryPage(c,true),assets:assetPage,service:servicePage,reports:reportPage,design:architecture,framework:frameworkPage,inventory:inventoryPage,library:reportsLibrary,status:connectivity,integrations:connectivity}
+  const body=tab?(view==='ops'?heading('Rule operations',esc(c.name)+' · Compare synthetic assessments')+tabs(c)+comparison(c):engineeringPage(c)+diagnostics(c)):pages[view](c)
   const page=tab?'engineering':view
   document.body.className=portal?'portal':''
   $('#root').innerHTML=`<aside><div class="logo"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="18" r="16"/><ellipse cx="18" cy="18" rx="7" ry="16" transform="rotate(33 18 18)"/><path d="M5 9Q10 23 31 27M4 24Q22 24 30 8"/></svg>SOC Atlas</div>
@@ -96,9 +101,23 @@ function render(){
     <header>${btn('Menu',()=>document.body.classList.toggle('open'),'menu','menu')}<span class="crumb">${portal?'Customer portal':global?'Provider console':'Customer workspace'} ${icon('right')} <strong>${titles[page]}</strong></span>
     <div class="tools">${portal?'<strong>'+esc(c.name)+'</strong>':`<select id="tenant" aria-label="Workspace customer">${data.clients.map(x=>`<option value="${x.id}" ${c===x?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`}
     ${portal?'':btn('Master',()=>go('master'),view==='master'?'primary':'','master')}${btn(portal?'Exit preview':'Customer portal',()=>{portal=!portal;$('#toast').textContent='';go('overview')},'','assets')}</div></header>
-    <main id="main" tabindex="-1"><div class="row context"><b>${portal?'Customer preview':global?'All customers':esc(c.name)} · Simulation</b><span>${icon('time')} 14 May 2026 · ${A.stamp(data.now)} UTC</span></div>
+    <main id="main" tabindex="-1"><div class="row context"><b>${portal?'Customer preview':global?'All customers':esc(c.name)} · Simulation</b><span>${icon('time')} 14 May 2026 · ${A.stamp(data.now)} UTC</span><div class="tools">${btn('Spreadsheet',spreadsheet,'link','export')}${btn('Print view',()=>window.print(),'link')}</div></div>
     ${!global&&A.archived(c)?'<p class="notice">Offboarded · Historical records only</p>':''}${body}</main>`
   document.title=titles[page]+' | SOC Atlas demo'
+  document.querySelectorAll('main th').forEach(th=>{
+    th.tabIndex=0
+    const paged=th.closest('section')?.querySelector('#query')
+    if(paged&&filter.column===th.cellIndex)th.setAttribute('aria-sort',filter.direction===1?'ascending':'descending')
+    th.onclick=()=>{
+      const col=th.cellIndex,dir=th.getAttribute('aria-sort')==='ascending'?-1:1
+      if(paged){filter.column=col;filter.direction=dir;filter.page=1;render();$('#query').closest('section').querySelectorAll('th')[col].focus();return}
+      const body=th.closest('table').tBodies[0]
+      th.parentElement.querySelectorAll('th').forEach(h=>h.removeAttribute('aria-sort'))
+      th.setAttribute('aria-sort',dir===1?'ascending':'descending')
+      body.append(...[...body.rows].sort((a,b)=>dir*a.cells[col].innerText.localeCompare(b.cells[col].innerText,'en',{numeric:true})))
+    }
+    th.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();th.click()}}
+  })
 }
 document.onclick=e=>{
   const b=e.target.closest('[data-act]')
@@ -113,7 +132,7 @@ document.onchange=e=>{
   const {id,value}=e.target
   if(id==='tenant')go(['master','overview','customers','reports','design','cases'].includes(view)?'service':view,data.clients.find(x=>x.id===+value))
   if(id==='tactic'){filter.tactic=value;render();$('#tactic').focus()}
-  if(['state','sort'].includes(id)){filter[id]=value;filter.page=1;render();$('#'+id).focus()}
+  if(['state','sort'].includes(id)){if(id==='sort')delete filter.column;filter[id]=value;filter.page=1;render();$('#'+id).focus()}
 }
 document.oninput=e=>{
   if(e.target.id==='techSearch'){
@@ -127,7 +146,8 @@ document.oninput=e=>{
 function deepLink(){
   if(location.hash==='#main')return
   const key=location.hash.slice(1)
-  go(({portfolio:'master',assurance:'mitre','internal-health':'engine','rule-health':'rules','rule-ops':'ops',usecases:'engineering'})[key]||key||'overview')
+  if(key==='client'){portal=true;return go('overview')}
+  go(({portfolio:'master','portfolio-v2':'master',assurance:'mitre','internal-health':'engine','rule-health':'rules','rule-ops':'ops',usecases:'framework',logsources:'sources'})[key]||key||'overview')
 }
 window.onhashchange=deepLink
 deepLink()
