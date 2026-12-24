@@ -47,9 +47,9 @@ function attention(list){
 }
 function overviewPage(c){
   const list=portal?[c]:active(),m=stats(list)
-  return heading(portal?esc(c.name):'Executive overview',portal?'Security coverage and service updates · '+c.stage:'Monitoring coverage and response across managed environments.',
+  return heading(portal?esc(c.name):'Executive overview',portal?'Security coverage and service updates · '+c.stage:'Monitor service delivery across fictional customer environments.',
     portal?btn('Service requests',()=>go('service'),'primary','service'):btn('MSSP master view',()=>go('master'),'','master')+btn('View analytics',()=>go('reports'),'primary','reports'))+
-    metricCards(list,portal?c:null)+
+    metricCards(list,portal?c:null)+platformStrip(list)+(portal?customerActions(c):'')+
     (portal?panel('Detection assurance · '+assessment(c).assurance+'%',`<div class="measure">Maturity ${assessment(c).maturity} / 4 · ${assessment(c).covered} of ${names.size} Enterprise techniques covered in this simulation.</div>`,link('Explore MITRE coverage →','mitre')):'')+
     '<div class="pair">'+chart(list)+attention(list)+'</div>'+
     (portal?panel('Connected products',table(['Technology','Feed','Last event','Health'],c.sources.map(s=>[esc(A.title(profile(c,s))),btn(esc(s.name),()=>sourceDetail(c,s),'link'),lastEvent(s),pill(A.health(c,s))])),link(m.reporting+' / '+m.sources+' reporting →','sources')):customerGrid(list,true))
@@ -60,7 +60,7 @@ function reportPage(c){
     download('service',{simulation:true,asOf:A.stamp(data.now)+' UTC',summary:m,customers:list.map(x=>({
       name:x.name,stage:x.stage,metrics:stats([x]),assessment:assessmentReport(x),hourlyEvents:A.history(x),dailyEvents:A.history(x,true),scope:scopeReport(x),
       feeds:x.sources.map(s=>({name:s.name,health:A.health(x,s),last:lastEvent(s),destination:s.destination})),
-      incidents:x.tickets.map(t=>({id:t.id,title:t.title,status:t.status,severity:t.severity,responseMinutes:t.delay,sla:target(t)}))
+      incidents:x.tickets.map(t=>({id:t.id,origin:t.origin,originalFeed:t.originalFeed,title:t.title,status:t.status,severity:t.severity,responseMinutes:t.delay,sla:target(t)}))
     }))})
   }
   const measures=[['Asset coverage',m.seen,m.assets],['Feeds reporting',m.reporting,m.sources],['Scope approved',m.approved,m.scope],['Response SLA',m.met,m.due]]
@@ -74,9 +74,9 @@ function reportPage(c){
 function architecture(){
   const m=stats(active())
   const flows=[['scope','01','Technical scope',m.approved+' approved profiles','Exact technology, release and module','scope'],['sources','02','Collection',m.reporting+' reporting feeds','Simulated relays and event verification','sources'],['assets','03','Assurance',m.seen+' observed assets','Declared inventory and rule readiness','assets'],['cases','04','Response',m.open+' open incidents','Assignment, escalation and closure','cases']]
-  return heading('Platform architecture','How the exercise connects onboarding, monitoring and service delivery.')+
+  return heading('Platform architecture','How the exercise connects onboarding, monitoring and service delivery.',btn('Simulation details',simulationDetails))+
     panel('Operational data flow',`<div class="flow">${flows.map(([i,n,t,k,p,v])=>btn(`<span>${icon(i)} ${n} →</span><h3>${t}</h3><strong>${k}</strong><p>${p}</p>`,()=>go(v),'node')).join('')}</div>
-    <div class="spine">Shared exercise state · Customer → Profile revision → Feed → Asset / incident</div>
+    <div class="spine">Shared exercise state · Customer → Profile revision → Feed → SIEM → Detection / incident</div>
     <div class="dual">${btn('Provider console · portfolio and operations',()=>go('overview'))}${btn('Customer preview · scoped service records',()=>{portal=true;go('overview')})}</div>`,pill('Browser simulation'))+
     panel('Deployment boundaries',table(['Layer','Current implementation','Production requirement'],[
       ['Experience','Static browser application · in-memory edits','Authenticated sessions and role checks'],

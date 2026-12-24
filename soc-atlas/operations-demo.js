@@ -7,13 +7,13 @@ function incidentPage(c){
   return heading(portal?'Security incidents':'Incident queue',portal?'Follow investigation progress and response commitments.':'Grouped alerts across active customers · Priority follows severity.',!portal?btn('Advance 15 min',()=>{data.now+=15;render();toast('Exercise clock advanced')},'','time'):'')+
     cards(['New','Investigating','Escalated','Resolved'].map((state,i)=>['cases',state,rows.filter(x=>x.t.status===state).length,['Awaiting response','Assigned to analyst','Lead review','Investigation complete'][i],()=>{filter={state};render()}]))+
     grid('Incident management',['Alert / incident',...(portal?[]:['Customer']),'Severity','Status','Assigned to','Response / target','SLA'],rows.map(({c,t})=>({
-      text:[t.title,c.name,t.id,t.status,t.severity,t.owner,target(t)].join(' '),state:t.status,
-      cells:[btn(esc(t.title),()=>incident(c,t),'link')+'<small>INC-'+t.id+' · '+A.stamp(t.open)+' UTC</small>',...(portal?[]:[esc(c.name)]),pill(t.severity)+' '+priority(t),pill(t.status),t.owner,(t.delay??data.now-t.open)+' / '+A.sla[t.severity]+' min',pill(target(t))]
+      text:[t.title,c.name,t.origin,t.id,t.status,t.severity,t.owner,target(t)].join(' '),state:t.status,
+      cells:[btn(esc(t.title),()=>incident(c,t),'link')+'<small>INC-'+t.id+' · '+A.stamp(t.open)+' UTC · '+t.origin+'</small>',...(portal?[]:[esc(c.name)]),pill(t.severity)+' '+priority(t),pill(t.status),t.owner,(t.delay??data.now-t.open)+' / '+A.sla[t.severity]+' min',pill(target(t))]
     })),btn('Clear filters',()=>{filter={};render()}))
 }
 function incident(c,t){
   const s=c.sources.find(x=>x.id===t.source)
-  const html=pill(t.severity)+' '+pill(t.status)+facts([['Customer',c.name],['Priority',priority(t)],['Owner',t.owner],['First response',(t.delay===null?'Waiting':t.delay+' min')+' · '+target(t)],['Target',A.sla[t.severity]+' min']])+btn('Alert source · '+esc(s.name),()=>sourceDetail(c,s),'link')+'<h3>Investigation history</h3>'+timeline(t.log)
+  const html=pill(t.severity)+' '+pill(t.status)+facts([['Customer',c.name],['Original evidence',t.origin+' · '+t.originalFeed],['Current route',s.destination+' · '+A.health(c,s)],['Priority',priority(t)],['Owner',t.owner],['First response',(t.delay===null?'Waiting':t.delay+' min')+' · '+target(t)],['Target',A.sla[t.severity]+' min']])+btn('Alert source · '+esc(s.name),()=>sourceDetail(c,s),'link')+'<h3>Investigation history</h3>'+timeline(t.log)
   if(portal||t.status==='Resolved'||A.archived(c))return show('INC-'+t.id+' · '+t.title,html)
   const stages=t.status==='Escalated'?['Escalated','Resolved']:['Investigating','Escalated','Resolved']
   show('INC-'+t.id+' · '+t.title,html+select('owner',['SOC team','Response lead','Detection team'],t.owner,'Assign to')+select('stage',stages,t.status,'Next status')+input('note','','Investigation note · required for closure'),'Update incident',v=>{
@@ -27,13 +27,13 @@ function incident(c,t){
 const timeline=items=>items.length?items.map(x=>`<div class="event"><time>${A.stamp(x.at)}</time>${esc(x.text)}${!portal&&x.internal?' · '+esc(x.internal):''}</div>`).join(''):empty()
 function healthLabel(c){
   const m=stats([c])
-  return A.archived(c)?'Paused':m.critical||m.stale||c.rules.some(x=>!x.enabled)||c.assets.some(a=>!a.expected)||c.requests.some(r=>r.status!=='Complete')?'At risk':c.stage==='Onboarding'||m.approved<m.scope||m.reporting<m.sources||m.approved>m.reporting?'Onboarding':'Healthy'
+  return A.archived(c)?'Paused':m.critical||c.sources.some(s=>A.health(c,s)==='Disconnected')||m.stale||c.rules.some(x=>!x.enabled)||c.assets.some(a=>!a.expected)||c.requests.some(r=>r.status!=='Complete')?'At risk':c.stage==='Onboarding'||m.approved<m.scope||m.reporting<m.sources||m.approved>m.reporting?'Onboarding':'Healthy'
 }
-const identity=c=>`<span class="identity"><i class="c${c.id%5}">${esc(c.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</i><span>${link(esc(c.name),'service',c)}<small>${esc(c.sector)}</small></span></span>`
+const identity=c=>`<span class="identity"><i class="c${c.id%5}">${esc(c.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</i><span>${link(esc(c.name),'service',c)}<small>${esc(c.sector)} · ${A.destinations(c).map(k=>platformInfo[k][0]).join(' + ')}</small></span></span>`
 function customerGrid(list,compact=false){
   const rows=list.map(c=>{
     const m=stats([c])
-    return {text:c.name+' '+c.sector+' '+c.destination+' '+healthLabel(c),state:c.stage,cells:[identity(c),pill(healthLabel(c)),...(compact?[]:[pill(c.stage),link(m.approved+' / '+m.scope,'scope',c)]),
+    return {text:c.name+' '+c.sector+' '+A.destinations(c).join(' ')+' '+healthLabel(c),state:c.stage,cells:[identity(c),pill(healthLabel(c)),...(compact?[]:[pill(c.stage),link(m.approved+' / '+m.scope,'scope',c)]),
       link(m.seen+' / '+m.assets,'assets',c)+bar(m.seen,m.assets),link(m.reporting+' / '+m.sources,'sources',c),
       btn(m.open+' open',()=>{go('cases',c);filter.q=c.name;render()},'link'),pct(m.met,m.due),btn('Open',()=>go('service',c),'link','right')]}
   })
@@ -50,7 +50,7 @@ function customerPage(){
     panel('Recent service activity',timeline(data.clients.flatMap(c=>c.audit.map(a=>({...a,text:c.name+' · '+a.text}))).sort((a,b)=>b.at-a.at).slice(0,4)))
 }
 function addCustomer(){
-  show('Onboard customer','<p>Use fictional details only. No data is sent to a server.</p>'+input('name','','Customer',true)+input('sector','','Sector',true)+select('destination',['IBM QRadar','Elastic'],null,'Destination'),'Start onboarding',v=>{
+  show('Onboard customer','<p>Use fictional details only. No data is sent to a server.</p>'+input('name','','Customer',true)+input('sector','','Sector',true)+select('destination',A.platforms,null,'Destination'),'Start onboarding',v=>{
     if(data.clients.some(c=>c.name.toLowerCase()===v.name.toLowerCase()))return 'Name already in use.'
     const c=A.customer(v.name,v.sector,data.clients.length+1,v.destination)
     data.clients.push(c);change(c,'Onboarding started','scope')
@@ -74,8 +74,8 @@ function servicePage(c){
       c.requests.unshift({...v,status:'New',at:data.now});change(c,'Request created')
     })
   }
-  return heading(portal?'Service requests':esc(c.name),esc(c.sector)+' · '+c.destination+' · '+c.stage,portal?'':btn(paused?'Reopen':c.stage==='Live'?'Offboard':'Activate service',stage))+
-    metricCards([c],c)+
+  return heading(portal?'Service requests':esc(c.name),esc(c.sector)+' · '+A.destinations(c).join(' + ')+' · '+c.stage,portal?'':btn(paused?'Reopen':c.stage==='Live'?'Offboard':'Activate service',stage))+
+    metricCards([c],c)+platformStrip([c])+
     panel('Service requests',table(['Request','Submitted','Status','Details','Action'],c.requests.map(r=>[r.type,A.stamp(r.at),pill(r.status),esc(r.note),actionable&&r.status!=='Complete'?btn(r.status==='New'?'Assign to SOC':'Complete',()=>{r.status=r.status==='New'?'Assigned':'Complete';change(c,r.type+' · '+r.status)}):'—'])),paused?'':btn('New request',request,'primary','add'))+
     panel('Collection network',table(['Collector','Status','Feeds','Action'],c.collectors.map((x,i)=>[x.id,pill(paused?'Paused':x.up?'Online':'Offline'),c.sources.filter(s=>s.relay===i).length,actionable?btn(x.up?'Simulate outage':'Restore',()=>{x.up=!x.up;change(c,x.id+(x.up?' restored':' offline'))}):link('Inspect feeds','sources') ])),link('Review scope →','scope'))+
     (portal?'':panel('Service history',timeline(c.audit),btn('Reset lifecycle stage',resetStage)))

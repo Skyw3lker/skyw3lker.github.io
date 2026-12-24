@@ -1,6 +1,11 @@
 'use strict'
 function scopeReport(c){
-  return c.scope.map(r=>({...r,validation:A.validate(r),ready:A.ready(r),integration:c.sources.find(s=>s.scope===r.id)?.name||null}))
+  return c.scope.map(r=>{
+    const s=c.sources.find(s=>s.scope===r.id)
+    return {...r,validation:A.validate(r),ready:A.ready(r),integration:s?.name||null,destination:s?.destination||null,
+      health:s?A.health(c,s):null,feedRevision:s?.revision,linkedAssets:c.assets.filter(a=>a.source===s?.id).length,
+      linkedRules:c.rules.filter(x=>x.source===s?.id).length}
+  })
 }
 function scopePage(c){
   const writable=!portal&&!A.archived(c), m=stats([c])
@@ -55,8 +60,17 @@ function scopeDetail(c,r){
     }
   }
   const impact=s&&s.revision!==r.revision?'<p class="notice">Feed revision '+s.revision+' is on hold. Confirm revision '+r.revision+', approve and prepare the integration again.</p>':''
-  if(portal&&!A.ready(r)&&!A.excluded(r))tools=link('Provide details via service request →','service')
-  show(esc(A.title(r)),pill(v.status)+' '+pill(r.status)+'<p>'+esc(v.reason)+'</p>'+impact+facts(A.fields.map(k=>[k,r[k]||'Missing']))+'<div class="tools">'+tools+'</div>')
+  if(portal&&!A.archived(c)&&!A.ready(r)&&!A.excluded(r)){
+    const choices=A.catalog.map((_,i)=>A.preset(i)).filter(x=>x.Vendor===r.Vendor&&!c.scope.some(y=>y!==r&&A.fields.every(k=>x[k]===y[k])))
+    if(v.status==='Pending confirmation')tools=btn('Confirm profile',()=>save({confirmed:true}),'primary')
+    else if(r.confirmed)tools='<p>Awaiting provider approval</p>'
+    else if(choices.length)tools=btn('Provide technical details',()=>show('Clarify deployment','<p>Select a fictional deployment. Review the updated profile and confirm it for provider approval.</p>'+select('sample',choices.map(x=>A.title(x)+' · '+x.Platform+' '+x.Version),null,'Sample deployment'),'Submit details',()=>{
+      const sample=choices[$('dialog select').selectedIndex]
+      save({...sample,confirmed:false,status:'Pending'})
+    }),'primary')
+    tools+=link('Service requests','service')
+  }
+  show(esc(A.title(r)),pill(v.status)+' '+pill(r.status)+'<p>'+esc(v.reason)+'</p>'+impact+facts(A.fields.map(k=>[k,r[k]||'Missing']))+(s?facts([['Destination',s.destination],['Feed status',A.health(c,s)],['Linked assets',c.assets.filter(a=>a.source===s.id).length],['Linked rules',c.rules.filter(x=>x.source===s.id).length]]):'')+'<div class="tools">'+tools+'</div>')
 }
 function facts(rows){
   return '<dl>'+rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'

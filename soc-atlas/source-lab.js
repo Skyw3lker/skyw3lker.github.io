@@ -2,19 +2,21 @@
 function queueSource(c,r){
   const valid=c.scope.filter(x=>A.ready(x)&&!c.sources.some(s=>s.scope===x.id&&s.revision===x.revision))
   if(!valid.length)return show('Prepare integration','<p>Approve a new or revised technology first. Each demo profile maps to one feed.</p>'+link('Review scope','scope',c))
+  const available=A.platforms.filter(k=>c.connectors[k])
+  if(!available.length)return show('No active SIEM',link('Edit integrations','integrations',c))
   const labels=valid.map(x=>'#'+x.id+' '+A.title(x))
   const relays=c.collectors.map(x=>x.id)
-  show('Prepare integration',select('profile',labels,labels[valid.indexOf(r)],'Approved technology')+input('name',r?.Product,'Feed name',true)+select('relay',relays,null,'Collector')+'<p>Revised profiles replace the prior configuration. Verify the first event to start monitoring.</p>','Queue feed',v=>{
+  show('Prepare integration',select('profile',labels,labels[valid.indexOf(r)],'Approved technology')+input('name',r?.Product,'Feed name',true)+select('relay',relays,null,'Collector')+select('destination',available,c.sources.find(s=>s.scope===r?.id)?.destination||c.destination,'SIEM destination')+'<p>Revised profiles replace the prior configuration. Verify the first event to start monitoring.</p>','Queue feed',v=>{
     const x=valid[labels.indexOf(v.profile)]
     if(c.sources.some(s=>s.scope!==x.id&&s.name.toLowerCase()===v.name.toLowerCase()))return 'Choose a unique feed name.'
-    if(A.candidate(c,x.id,v.name,relays.indexOf(v.relay),data.now))change(c,null,'sources')
+    if(A.candidate(c,x.id,v.name,relays.indexOf(v.relay),data.now,v.destination))change(c,null,'sources')
   })
 }
 const profile=(c,s)=>s.profile||c.scope.find(x=>x.id===s.scope)
 const lastEvent=s=>s.last===null?'No events':A.stamp(s.last)+' UTC'
 function sourcePage(c){
   const w=!portal&&!A.archived(c)
-  return heading(portal?'Connections':'Log sources',esc(c.name)+' · '+c.destination+' · Select a feed to inspect its collection path.',w?btn('Add integration',()=>queueSource(c),'primary','add'):'')+
+  return heading(portal?'Connections':'Log sources',esc(c.name)+' · '+A.destinations(c).join(' + ')+' · Select a feed to inspect its collection path.',w?btn('Add integration',()=>queueSource(c),'primary','add'):'')+
     cards(['Reporting','Stale','Pending','Review'].map((k,i)=>['sources',k,c.sources.filter(s=>A.health(c,s)===k).length,['Verified feeds','Check collection','Awaiting first event','Scope changed'][i],()=>{filter={state:k};render()}]))+
     grid('Integration inventory',['Feed / collector','Product / release','Collection','Destination','Last event','Health'],c.sources.map(s=>{
       const r=profile(c,s),state=A.health(c,s)
@@ -29,7 +31,8 @@ function sourceDetail(c,s){
   let html=pill(state)+facts([['Customer',c.name],['Technology',A.title(r)],['Deployment',r.Deployment+' · '+r.Platform+' '+r.Version],['Transport',r.Method+' · '+r.Protocol+' · '+r.Format],['Collector',relay.id+' · '+(relay.up?'Online':'Offline')],['Destination',s.destination],['Last event',lastEvent(s)],['Linked assets',c.assets.filter(a=>a.source===s.id).length]])
   if(portal||A.archived(c))return show(esc(s.name),html)
   const verify=()=>{s.state='Reporting';s.last=data.now;change(c,s.name+' verified','sources')}
-  html+='<div class="tools">'+(state==='Review'?link('Review scope','scope',c):!relay.up?link('Restore collector','service',c):state==='Reporting'?btn('Simulate silence',()=>{s.state='Stale';change(c,s.name+' silent','sources')}):btn('Verify event',verify,'primary'))+link('Coverage','assets',c)+'</div>'
+  html+='<div class="tools">'+(state==='Review'?link('Review scope','scope',c):state==='Disconnected'?link('Restore SIEM','integrations',c):!relay.up?link('Restore collector','service',c):state==='Reporting'?btn('Simulate silence',()=>{s.state='Stale';change(c,s.name+' silent','sources')}):btn('Verify event',verify,'primary'))+link('Coverage','assets',c)+'</div>'
+  if(state!=='Review'&&A.platforms.some(k=>k!==s.destination&&c.connectors[k]))html+=btn('Change destination',()=>moveFeed(c,s))
   show(esc(s.name),html+input('note',s.note,'Troubleshooting note · fictional only'),'Save note',v=>{s.note=v.note;change(c,'Feed note updated','sources')})
 }
 function assetPage(c){

@@ -7,6 +7,7 @@ const stats=list=>A.stats(list,data.now)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const pct=(x,y)=>y?Math.round(x/y*100)+'%':'—'
 const paths={
+ platforms:'M2 6l10-4 10 4-10 4z M2 12l10 4 10-4M2 18l10 4 10-4',
  status:'M2 12h5l3-8 4 16 3-8h5',inventory:'M3 4h18v13H3z M12 17v4M8 21h8',integrations:'M3 4h7v7H3z M14 13h7v7h-7z M7 11v6h7',framework:'M3 3h18v18H3zM7 8h10M7 12h7M7 16h9',library:'M5 2h10l4 4v16H5zM9 10h6m-6 4h6m-6 4h4',
  master:'M3 3h18v12H3z M8 21h8M12 15v6M7 11V8m5 3V6m5 5V9',
  mitre:'M2 2h20v20H2zM2 9h20M2 15h20M9 2v20M15 2v20',
@@ -30,7 +31,7 @@ const link=(label,v,c)=>btn(label,()=>go(v,c),'link')
 const options=(arr,val)=>arr.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')
 const select=(name,arr,val,label=name)=>`<label>${label}<select name="${name}">${options(arr,val)}</select></label>`
 const input=(name,val='',label=name,required=false)=>`<label>${label}<input name="${name}" value="${esc(val)}" maxlength="64" ${required?'required pattern=".*\\S.*"':''}></label>`
-const pill=x=>`<span class="pill ${['Reporting','Validated','Approved','Resolved','Live','Met','Online','Enabled','Healthy','Complete'].includes(x)?'green':['Critical','Stale','Missed','Offline','Unsupported','Insufficient information','Overdue'].includes(x)?'red':['High','Review','Pending','Pending confirmation','Partially validated','Escalated','Disabled','At risk','Onboarding'].includes(x)?'amber':'blue'}">${esc(x)}</span>`
+const pill=x=>`<span class="pill ${['Reporting','Validated','Approved','Resolved','Live','Met','Online','Enabled','Healthy','Complete'].includes(x)?'green':['Disconnected','Critical','Stale','Missed','Offline','Unsupported','Insufficient information','Overdue'].includes(x)?'red':['High','Review','Pending','Pending confirmation','Partially validated','Escalated','Disabled','At risk','Onboarding'].includes(x)?'amber':'blue'}">${esc(x)}</span>`
 const bar=(x,y)=>`<div class="bar"><i style="width:${y?pct(x,y):'0'}"></i></div>`
 const panel=(title,body,tools='')=>`<section><div class="row cap"><h2>${title}</h2>${tools}</div>${body}</section>`
 const heading=(h,p,tools='')=>`<div class="row lead"><div><h1>${h}</h1><p>${p}</p></div><div class="tools">${tools}</div></div>`
@@ -71,6 +72,7 @@ function change(c,text,v=view){
   toast(text||'Exercise updated')
 }
 function go(v,c){
+  if(portal&&c&&c!==client())return
   modal.close();modal.replaceChildren();submit=null;filter={};view=v;if(c)cid=c.id
   history.replaceState(null,'',location.pathname+location.search+(portal?'':'#'+v))
   render();$('main').focus();window.scrollTo(0,0)
@@ -85,13 +87,13 @@ function render(){
   actions=[]
   gridRecords=[]
   data.clients.filter(x=>x.id<=A.base.length).forEach(seedRules)
-  const c=client(),titles=portal?{overview:'Security overview',scope:'Onboarding',sources:'Connections',assets:'Coverage',mitre:'MITRE coverage',cases:'Incidents',service:'Service requests',reports:'My reports',library:'Report library'}:
-    {overview:'Executive overview',master:'MSSP master view',customers:'Customers',cases:'Incident queue',scope:'Scope validation',status:'System status',inventory:'Assets',sources:'Log sources',integrations:'Integrations',assets:'Coverage',mitre:'MITRE coverage',framework:'Use cases',engineering:'Detection engineering',service:'Service delivery',reports:'Analytics',library:'Report library',design:'Architecture'}
+  const c=client(),titles=portal?{overview:'Security overview',platforms:'SIEM coverage',scope:'Onboarding',sources:'Connections',assets:'Coverage',mitre:'MITRE coverage',cases:'Incidents',service:'Service requests',reports:'My reports',library:'Report library'}:
+    {overview:'Executive overview',master:'MSSP master view',platforms:'SIEM operations',customers:'Customers',cases:'Incident queue',scope:'Scope validation',status:'System status',inventory:'Assets',sources:'Log sources',integrations:'Integrations',assets:'Coverage',mitre:'MITRE coverage',framework:'Use cases',engineering:'Detection engineering',service:'Service delivery',reports:'Analytics',library:'Report library',design:'Architecture'}
   const sub={rules:'Rule health',ops:'Rule operations',noise:'Noise',engine:'Engine health',telemetry:'Telemetry coverage',readiness:'Readiness'}
   const tab=!portal&&Object.hasOwn(sub,view)
   if(!Object.hasOwn(titles,view)&&!tab)view='overview'
-  const global=!portal&&['master','overview','customers','reports','design','cases'].includes(view)
-  const pages={master:()=>masterPage()+benchmarks(),mitre:()=>matrixPage(c)+assuranceSummary(c),engineering:engineeringPage,overview:()=>overviewPage(c)+(portal?posture(c):''),customers:customerPage,cases:incidentPage,scope:scopePage,sources:()=>portal?sourcePage(c):inventoryPage(c,true),assets:assetPage,service:servicePage,reports:reportPage,design:architecture,framework:frameworkPage,inventory:inventoryPage,library:reportsLibrary,status:connectivity,integrations:connectivity}
+  const global=!portal&&['platforms','master','overview','customers','reports','design','cases'].includes(view)
+  const pages={platforms:platformPage,master:()=>masterPage()+benchmarks(),mitre:()=>matrixPage(c)+assuranceSummary(c),engineering:engineeringPage,overview:()=>overviewPage(c)+(portal?posture(c):''),customers:customerPage,cases:incidentPage,scope:scopePage,sources:()=>portal?sourcePage(c):inventoryPage(c,true),assets:assetPage,service:servicePage,reports:reportPage,design:architecture,framework:frameworkPage,inventory:inventoryPage,library:reportsLibrary,status:connectivity,integrations:connectivity}
   const body=tab?(view==='ops'?heading('Rule operations',esc(c.name)+' · Compare synthetic assessments')+tabs(c)+comparison(c):engineeringPage(c)+diagnostics(c)):pages[view](c)
   const page=tab?'engineering':view
   document.body.className=portal?'portal':''
@@ -99,10 +101,11 @@ function render(){
     <nav>${Object.entries(titles).map(([k,t])=>(k==='overview'?'<b>'+(portal?'Customer portal':'MSSP operations')+'</b>':k==='scope'&&!portal?'<b>Customer workspace</b>':k==='reports'&&!portal?'<b>Insights</b>':'')+btn(t,()=>go(k),page===k?'chosen':'',k)).join('')}</nav>
     <footer><strong>Interactive demo</strong><p>Fictional data only. Changes reset on refresh.</p>${portal?'':btn('Reset exercise',()=>show('Reset exercise?','Discard all edits for all demo customers.','Reset all',()=>{data=A.init();cid=1;daily=false;go('overview')}),'','reset')+'<a href="../">Back to portfolio ↗</a>'}</footer></aside>
     <header>${btn('Menu',()=>document.body.classList.toggle('open'),'menu','menu')}<span class="crumb">${portal?'Customer portal':global?'Provider console':'Customer workspace'} ${icon('right')} <strong>${titles[page]}</strong></span>
-    <div class="tools">${portal?'<strong>'+esc(c.name)+'</strong>':`<select id="tenant" aria-label="Workspace customer">${data.clients.map(x=>`<option value="${x.id}" ${c===x?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`}
+    <div class="tools">${portal?'<strong>'+esc(c.name)+'</strong>':`<span class="workspaceHint">Workspace</span><select title="Switch customer workspace" id="tenant" aria-label="Workspace customer">${data.clients.map(x=>`<option data-name="${esc(x.name)}" value="${x.id}" ${c===x?'selected':''}>${esc(x.name)} · ${A.destinations(x).map(k=>platformInfo[k][0]).join(' + ')}</option>`).join('')}</select>`}
     ${portal?'':btn('Master',()=>go('master'),view==='master'?'primary':'','master')}${btn(portal?'Exit preview':'Customer portal',()=>{portal=!portal;$('#toast').textContent='';go('overview')},'','assets')}</div></header>
-    <main id="main" tabindex="-1"><div class="row context"><b>${portal?'Customer preview':global?'All customers':esc(c.name)} · Simulation</b><span>${icon('time')} 14 May 2026 · ${A.stamp(data.now)} UTC</span><div class="tools">${btn('Spreadsheet',spreadsheet,'link','export')}${btn('Print view',()=>window.print(),'link')}</div></div>
+    <main id="main" tabindex="-1"><div class="row context"><b>${portal?'Customer preview · Fictional account':global?'All customers · Fictional accounts':esc(c.name)} · Simulation</b><span>${icon('time')} 14 May 2026 · ${A.stamp(data.now)} UTC</span><div class="tools">${btn('Spreadsheet',spreadsheet,'link','export')}${btn('Print view',()=>window.print(),'link')}</div></div>
     ${!global&&A.archived(c)?'<p class="notice">Offboarded · Historical records only</p>':''}${body}</main>`
+  if(!portal&&window.innerWidth<=560)for(const o of $('#tenant').options)o.textContent=o.dataset.name
   document.title=titles[page]+' | SOC Atlas demo'
   document.querySelectorAll('main th').forEach(th=>{
     th.tabIndex=0
@@ -130,7 +133,7 @@ document.onkeydown=e=>{
 }
 document.onchange=e=>{
   const {id,value}=e.target
-  if(id==='tenant')go(['master','overview','customers','reports','design','cases'].includes(view)?'service':view,data.clients.find(x=>x.id===+value))
+  if(!portal&&id==='tenant')go(['platforms','master','overview','customers','reports','design','cases'].includes(view)?'service':view,data.clients.find(x=>x.id===+value))
   if(id==='tactic'){filter.tactic=value;render();$('#tactic').focus()}
   if(['state','sort'].includes(id)){if(id==='sort')delete filter.column;filter[id]=value;filter.page=1;render();$('#'+id).focus()}
 }

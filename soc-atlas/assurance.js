@@ -26,7 +26,7 @@ function seedRules(c){
 function evaluateRule(c,r){
  const s=c.sources.find(x=>x.id===r.source)
  const health=A.health(c,s)
- const state=!r.enabled||['Stale','Paused'].includes(health)?'Blind':health!=='Reporting'||r.version!==s.revision?'Unproven':r.proof
+ const state=!r.enabled||['Stale','Disconnected','Paused'].includes(health)?'Blind':health!=='Reporting'||r.version!==s.revision?'Unproven':r.proof
  return {r,s,health,state}
 }
 function assessment(c){
@@ -51,9 +51,9 @@ function assessment(c){
 }
 function assessmentReport(c){
  const a=assessment(c)
- return {customer:c.name,overall:a.overall,risk:a.risk,telemetry:a.telemetry,assurance:a.assurance,enabled:a.enabled,maturity:a.maturity,covered:a.covered,total:names.size,actions:a.tasks.map(([task,count])=>({task,count})),techniques:[...names].map(([id,name])=>{
+ return {customer:c.name,platforms:A.destinations(c).map(k=>({name:k,health:environment(c,k).state})),overall:a.overall,risk:a.risk,telemetry:a.telemetry,assurance:a.assurance,enabled:a.enabled,maturity:a.maturity,covered:a.covered,total:names.size,actions:a.tasks.map(([task,count])=>({task,count})),techniques:[...names].map(([id,name])=>{
    const x=a.mapped.get(id)
-   return {id,name,state:x?.state||'No content',rule:x?.r.name,source:x?.s.name,feed:x?.health}
+   return {id,name,state:x?.state||'No content',rule:x?.r.name,source:x?.s.name,destination:x?.s.destination,feed:x?.health}
  })}
 }
 function masterPage(){
@@ -67,7 +67,7 @@ function masterPage(){
  cards([['customers','Customers',rows.length,rows.filter(a=>a.overall<75).length+' below 75',()=>go('customers')],['service','Mean score',avg('overall'),'Out of 100',scoring],['cases','Mean assurance',avg('assurance')+'%','Validated rules',scoring],['sources','Mean telemetry',avg('telemetry')+'%','Reporting feeds',scoring]])+
  panel('Customer ranking',table(['Customer','SIEM','Score','Risk','Assurance','Telemetry','MITRE','Enabled','Maturity','Open'],rows.map(a=>{
    const c=a.c
-   return [identity(c),c.destination,'<strong>'+a.overall+'</strong>'+bar(a.overall,100),pill(a.risk),link(a.assurance+'%','engineering',c),link(a.telemetry+'%','telemetry',c),link(a.covered+' / '+names.size,'mitre',c),link(a.enabled+'%','assets',c),link(a.maturity+' / 4','readiness',c),stats([c]).open]
+   return [identity(c),A.destinations(c).join(" + "),'<strong>'+a.overall+'</strong>'+bar(a.overall,100),pill(a.risk),link(a.assurance+'%','engineering',c),link(a.telemetry+'%','telemetry',c),link(a.covered+' / '+names.size,'mitre',c),link(a.enabled+'%','assets',c),link(a.maturity+' / 4','readiness',c),stats([c]).open]
  })),link('Manage customers →','customers'))+
  grid('Recommended engagements',['Customer','Next action','Items','Account risk','Workspace'],tasks)
 }

@@ -55,13 +55,15 @@ const Atlas = (() => {
   ]
   const stamp = n=>new Date(Date.UTC(2026,4,14,14,n)).toISOString().slice(11,16)
   const archived=c=>c.stage==='Offboarded'
+  const platforms=['IBM QRadar','Microsoft Sentinel','Elastic','Splunk ES']
   function customer(name,sector,id,destination='IBM QRadar'){
-    return {name,sector,id,destination,stage:'Onboarding',scope:[],sources:[],assets:[],tickets:[],requests:[],rules:[],audit:[],collectors:[{id:'Relay 01',up:true},{id:'Relay 02',up:true}],seq:1}
+    return {name,sector,id,destination,connectors:{[destination]:true},stage:'Onboarding',scope:[],sources:[],assets:[],tickets:[],requests:[],rules:[],audit:[],collectors:[{id:'Relay 01',up:true},{id:'Relay 02',up:true}],seq:1}
   }
   const record=(c,at,text)=>c.audit.unshift({at,text})
   function seed(){
     const clients=base.map(([name,sector,num,missing,extra,disabled,stage],i)=>{
-      const c=customer(name,sector,i+1,i%2?'Elastic':'IBM QRadar')
+      const c=customer(name,sector,i+1,platforms[[0,2,1,0,3,2][i]])
+      if(i===1||i===3)c.connectors['Microsoft Sentinel']=true
       c.stage=stage
       const types=[10,3,8,6,12,9,1,5].slice(0,5+i%4)
       types.forEach((type,k)=>{
@@ -101,6 +103,7 @@ const Atlas = (() => {
     if(archived(c))return 'Paused'
     const r=c.scope.find(r=>r.id===s.scope)
     if(!ready(r)||r.revision!==s.revision)return 'Review'
+    if(!c.connectors[s.destination])return 'Disconnected'
     if(s.state==='Pending')return s.state
     return c.collectors[s.relay].up?s.state:'Stale'
   }
@@ -131,29 +134,45 @@ const Atlas = (() => {
     record(c,at,title(r)+' · '+r.status+' · revision '+r.revision)
     return r
   }
-  function candidate(c,id,name,relay,at){
+  function candidate(c,id,name,relay,at,destination=c.destination){
     const r=c.scope.find(x=>x.id===id)
-    if(!ready(r)||archived(c)||!name.trim())return false
+    if(!ready(r)||archived(c)||!name.trim()||!platforms.includes(destination)||!c.connectors[destination])return false
     const s=c.sources.find(x=>x.scope===id)
-    const values={name,scope:id,profile:{...r},revision:r.revision,state:'Pending',relay,last:null,destination:c.destination,note:''}
-    if(s)Object.assign(s,values)
+    const values={name,scope:id,profile:{...r},revision:r.revision,state:'Pending',relay,last:null,destination,note:''}
+    if(s){
+      Object.assign(s,values)
+      c.rules.filter(x=>x.source===s.id).forEach(x=>x.proof='Unproven')
+    }
     else {
       const key=c.seq++
       c.sources.push({...values,id:key})
       c.assets.push({name:'Device-'+key,source:key,expected:true})
     }
-    record(c,at,name+' queued for collection')
+    record(c,at,name+' queued for collection · '+destination)
+    return true
+  }
+  function destinations(c){
+    return platforms.filter(k=>c.connectors[k]||c.sources.some(s=>s.destination===k)||c.destination===k||c.sources.some(s=>s.baseline===k))
+  }
+  function reroute(c,s,destination,at){
+    if(!c.sources.includes(s)||archived(c)||!platforms.includes(destination)||!c.connectors[destination]||s.destination===destination||health(c,s)==='Review')return false
+    record(c,at,s.name+' · '+s.destination+' → '+destination+' · awaiting verification')
+    Object.assign(s,{destination,state:'Pending',last:null})
+    c.rules.filter(r=>r.source===s.id).forEach(r=>r.proof='Unproven')
     return true
   }
   function init(){
     const data=seed()
     for(const c of data.clients)for(const s of c.sources){
+      if([2,4].includes(c.id)&&[3,6].includes(s.id))s.destination='Microsoft Sentinel'
+      s.baseline=s.destination
+      c.tickets.filter(t=>t.source===s.id).forEach(t=>{t.origin=s.destination;t.originalFeed=s.name})
       s.profile={...c.scope.find(r=>r.id===s.scope)}
       s.seeded=s.state!=='Pending'
       if(!s.seeded)s.last=null
     }
     return data
   }
-  return {catalog,fields,preset,title,validate,ready,excluded,base,stamp,archived,customer,record,sla,missed,health,seen,history,stats,saveScope,candidate,init}
+  return {platforms,destinations,reroute,catalog,fields,preset,title,validate,ready,excluded,base,stamp,archived,customer,record,sla,missed,health,seen,history,stats,saveScope,candidate,init}
 })()
 if(typeof module!=='undefined')module.exports=Atlas
