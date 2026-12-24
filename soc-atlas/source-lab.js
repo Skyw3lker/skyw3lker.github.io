@@ -13,7 +13,7 @@ function queueSource(c,r){
 const profile=(c,s)=>s.profile||c.scope.find(x=>x.id===s.scope)
 const lastEvent=s=>s.last===null?'No events':A.stamp(s.last)+' UTC'
 function sourcePage(c){
-  const m=stats([c]),w=!portal&&!A.archived(c)
+  const w=!portal&&!A.archived(c)
   return heading(portal?'Connections':'Log sources',esc(c.name)+' · '+c.destination+' · Select a feed to inspect its collection path.',w?btn('Add integration',()=>queueSource(c),'primary','add'):'')+
     cards(['Reporting','Stale','Pending','Review'].map((k,i)=>['sources',k,c.sources.filter(s=>A.health(c,s)===k).length,['Verified feeds','Check collection','Awaiting first event','Scope changed'][i],()=>{filter={state:k};render()}]))+
     grid('Integration inventory',['Feed / collector','Product / release','Collection','Destination','Last event','Health'],c.sources.map(s=>{
@@ -37,6 +37,15 @@ function assetPage(c){
   const extra=c.assets.filter(a=>!a.expected)
   const off=c.rules.filter(x=>!x.enabled)
   const writable=!portal&&!A.archived(c)
+  const rename=c.id===3&&extra.length===1&&A.seen(c,extra[0])&&!A.seen(c,c.assets[0])
+  function verifyRename(){
+    show('Reconcile device identity','<p>In this exercise the inventory IDs match. Map Host-001 to '+extra[0].name+' and its reporting feed. The old feed still requires a separate health check.</p>','Confirm verified rename',()=>{
+      c.assets[0]={...extra[0],expected:true}
+      c.assets.splice(c.assets.indexOf(extra[0]),1)
+      change(c,'Device identity reconciled')
+    })
+  }
+  const next=rename?'Check whether the silent host and undeclared observation represent a renamed device.':m.seen<m.assets?'Inspect missing hosts and collector receipts before adjusting rules.':off.length?'Hosts are reporting. Check disabled rules and verify approved replacements.':'Check for a backlog and confirm that recent events parse correctly.'
   function fix(){
     c.sources.filter(s=>A.health(c,s)==='Stale'&&c.collectors[s.relay].up).forEach(s=>{s.state='Reporting';s.last=data.now})
     change(c,'Silent feeds recovered')
@@ -44,6 +53,7 @@ function assetPage(c){
   return heading('Monitoring coverage',esc(c.name)+' · Declared inventory compared with reporting feeds.',
     writable&&c.sources.some(s=>A.health(c,s)==='Stale'&&c.collectors[s.relay].up)?btn('Recover silent feeds',fix,'primary'):'')+
     `<section class="split"><div><b>Observed assets</b><h2>${m.seen} / ${m.assets}</h2>${bar(m.seen,m.assets)}</div><div><b>Undeclared assets</b><h2>${extra.length}</h2>${extra.length&&writable?btn('Accept discovery',()=>{extra.forEach(a=>a.expected=true);change(c,'Discovery accepted')}):''}</div><div><b>Enabled rules</b><h2>${c.rules.length-off.length} / ${c.rules.length}</h2>${writable&&off.length?btn('Enable missing rules',()=>{off.forEach(x=>x.enabled=true);change(c,'Rules enabled')}):''}</div></section>`+
+    panel('Next verification',`<div class="measure">${next}</div>`,writable&&rename?btn('Verify rename',verifyRename):link('Inspect feeds','sources'))+
     panel('Detection readiness',table(['Detection','Configuration','Input feed','Health'],c.rules.map(r=>{
       const s=c.sources.find(x=>x.id===r.source)
       return [esc(r.name),pill(r.enabled?'Enabled':'Disabled'),btn(esc(s.name),()=>sourceDetail(c,s),'link'),pill(A.health(c,s))]

@@ -82,5 +82,6 @@ function architecture(){
       ['Data','Synthetic tenant projections · shared browser memory','Tenant isolation enforced in APIs and storage'],
       ['Collection','Generated history and manual event simulation','Managed connectors, queues and secret storage'],
       ['Evidence','Session timeline and JSON reports','Durable audit trail and access-controlled exports']
-    ]))
+    ]))+
+    panel('Reference workbench', '<div class="measure">The separate Node.js and Express workbench gathers evidence, computes assessment snapshots and serves them for analyst review. This simulation runs independently.</div>')
 }

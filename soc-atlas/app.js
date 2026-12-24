@@ -36,10 +36,10 @@ const table=(heads,rows)=>`<div class="scroll" tabindex="0"><table><thead><tr>${
 function grid(title,heads,rows,extra=''){
   const {q='',state='All statuses',sort='Default'}=filter
   const list=rows.filter(r=>(state==='All statuses'||r.state===state)&&r.text.toLowerCase().includes(q.toLowerCase()))
-  if(!rows.some(r=>r.state===state)&&state!=='All statuses')rows=[...rows,{state}]
+  const statuses=[...new Set(['All statuses',...rows.map(r=>r.state),state])]
   if(sort!=='Default')list.sort((a,b)=>a.text.localeCompare(b.text)*(sort==='A–Z'?1:-1))
   const pages=Math.max(1,Math.ceil(list.length/8)),page=Math.min(filter.page||1,pages)
-  return panel(title,`<div class="tools filters"><input id="query" aria-label="Search records" placeholder="Search records…" value="${esc(q)}"><select id="state" aria-label="Filter status">${options(['All statuses',...new Set(rows.map(r=>r.state))],state)}</select><select id="sort" aria-label="Sort by name">${options(['Default','A–Z','Z–A'],sort)}</select>${extra}</div>`+
+  return panel(title,`<div class="tools filters"><input id="query" aria-label="Search records" placeholder="Search records…" value="${esc(q)}"><select id="state" aria-label="Filter status">${options(statuses,state)}</select><select id="sort" aria-label="Sort by name">${options(['Default','A–Z','Z–A'],sort)}</select>${extra}</div>`+
     table(heads,list.slice((page-1)*8,page*8).map(r=>r.cells))+`<div class="row foot">${list.length} records <div class="tools">${page>1?btn('Previous',()=>turn(page-1)):''}${page} / ${pages}${page<pages?btn('Next',()=>turn(page+1)):''}</div></div>`)
   function turn(page){filter.page=page;render()}
 }

@@ -20,11 +20,11 @@ function incident(c,t){
     if(v.stage==='Resolved'&&!v.note)return 'Document the resolution first.'
     if(t.delay===null)t.delay=data.now-t.open
     t.status=v.stage;t.owner=v.stage==='Escalated'?'Response lead':v.owner
-    t.log.push({at:data.now,text:t.status+' · '+t.owner+(v.note?' · '+v.note:'')})
+    t.log.push({at:data.now,text:t.status+' · '+t.owner,internal:v.note})
     change(c,'INC-'+t.id+' · '+t.status,'cases')
   })
 }
-const timeline=items=>items.length?items.map(x=>`<div class="event"><time>${A.stamp(x.at)}</time>${esc(x.text)}</div>`).join(''):empty()
+const timeline=items=>items.length?items.map(x=>`<div class="event"><time>${A.stamp(x.at)}</time>${esc(x.text)}${!portal&&x.internal?' · '+esc(x.internal):''}</div>`).join(''):empty()
 function healthLabel(c){
   const m=stats([c])
   return A.archived(c)?'Paused':m.critical||m.stale||c.rules.some(x=>!x.enabled)||c.assets.some(a=>!a.expected)||c.requests.some(r=>r.status!=='Complete')?'At risk':c.stage==='Onboarding'||m.approved<m.scope||m.reporting<m.sources||m.approved>m.reporting?'Onboarding':'Healthy'
@@ -59,6 +59,10 @@ function addCustomer(){
 function servicePage(c){
   const m=stats([c]),paused=A.archived(c)
   const actionable=!paused&&!portal
+  function resetStage(){
+    const original=A.base[c.id-1]?.[6]||'Onboarding'
+    show('Reset lifecycle stage','<p>Return to the initial '+original+' stage of this exercise. Feed, incident and scope records stay unchanged.</p>','Reset stage',()=>{c.stage=original;change(c,'Lifecycle reset')})
+  }
   function stage(){
     const next=paused?'Onboarding':c.stage==='Live'?'Offboarded':'Live'
     if(next==='Live'&&(!m.scope||m.approved<m.scope||m.sources!==m.scope||m.reporting<m.sources||c.collectors.some(x=>!x.up)))return show('Readiness check','<p>Approve all in-scope profiles, verify their feeds and bring both collectors online.</p>'+link('Review scope','scope',c))
@@ -74,5 +78,5 @@ function servicePage(c){
     metricCards([c],c)+
     panel('Service requests',table(['Request','Submitted','Status','Details','Action'],c.requests.map(r=>[r.type,A.stamp(r.at),pill(r.status),esc(r.note),actionable&&r.status!=='Complete'?btn(r.status==='New'?'Assign to SOC':'Complete',()=>{r.status=r.status==='New'?'Assigned':'Complete';change(c,r.type+' · '+r.status)}):'—'])),paused?'':btn('New request',request,'primary','add'))+
     panel('Collection network',table(['Collector','Status','Feeds','Action'],c.collectors.map((x,i)=>[x.id,pill(paused?'Paused':x.up?'Online':'Offline'),c.sources.filter(s=>s.relay===i).length,actionable?btn(x.up?'Simulate outage':'Restore',()=>{x.up=!x.up;change(c,x.id+(x.up?' restored':' offline'))}):link('Inspect feeds','sources') ])),link('Review scope →','scope'))+
-    (portal?'':panel('Service history',timeline(c.audit)))
+    (portal?'':panel('Service history',timeline(c.audit),btn('Reset lifecycle stage',resetStage)))
 }
