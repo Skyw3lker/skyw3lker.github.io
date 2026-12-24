@@ -29,7 +29,7 @@ function healthLabel(c){
   const m=stats([c])
   return A.archived(c)?'Paused':m.critical||c.sources.some(s=>A.health(c,s)==='Disconnected')||m.stale||c.rules.some(x=>!x.enabled)||c.assets.some(a=>!a.expected)||c.requests.some(r=>r.status!=='Complete')?'At risk':c.stage==='Onboarding'||m.approved<m.scope||m.reporting<m.sources||m.approved>m.reporting?'Onboarding':'Healthy'
 }
-const identity=c=>`<span class="identity"><i class="c${c.id%5}">${esc(c.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</i><span>${link(esc(c.name),'service',c)}<small>${esc(c.sector)} · ${A.destinations(c).map(k=>platformInfo[k][0]).join(' + ')}</small></span></span>`
+const identity=c=>`<span class="identity"><i class="c${c.id%5}">${esc(c.id<=A.base.length?String(c.id).padStart(2,'0'):c.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</i><span>${link(esc(c.name),'service',c)}<small>${esc(c.sector)} · ${A.destinations(c).map(k=>platformInfo[k][0]).join(' + ')}</small></span></span>`
 function customerGrid(list,compact=false){
   const rows=list.map(c=>{
     const m=stats([c])

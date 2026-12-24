@@ -46,12 +46,12 @@ const Atlas = (() => {
   const ready = r=>r && r.status==='Approved' && validate(r).status==='Validated'
   const excluded = r=>['Excluded','Out of scope'].includes(r.status)
   const base = [
-    ['Aster Ridge','Retail',28,2,0,0,'Live'],
-    ['Beacon Freight','Logistics',45,0,0,3,'Live'],
-    ['Cobalt Health','Healthcare',16,1,1,0,'Live'],
-    ['Delta Harbor','Maritime',36,0,0,0,'Onboarding'],
-    ['Ember Vale','Energy',54,0,0,0,'Live'],
-    ['Fjord Works','Manufacturing',24,0,0,0,'Onboarding']
+    ['Client 01','Retail',28,2,0,0,'Live'],
+    ['Client 02','Logistics',45,0,0,3,'Live'],
+    ['Client 03','Healthcare',16,1,1,0,'Live'],
+    ['Client 04','Maritime',36,0,0,0,'Onboarding'],
+    ['Client 05','Energy',54,0,0,0,'Live'],
+    ['Client 06','Manufacturing',24,0,0,0,'Onboarding']
   ]
   const stamp = n=>new Date(Date.UTC(2026,4,14,14,n)).toISOString().slice(11,16)
   const archived=c=>c.stage==='Offboarded'
