@@ -1,8 +1,9 @@
 // Plays the public case study inside the SOC Atlas demo: a second pointer presses the buttons that a visitor would press.
+// Only the tour works in the frame. A click on it opens the live demo in a new tab.
 import { $, $$, h, onScreen, still, wait } from './dom.js'
 
 const frame = $('#atlas'), screen = $('.screen'), box = $('#tour'), pointer = $('#pointer'), nextStep = $('#next-step')
-let at = -1, goal = -1, busy = false, hurry = false, bare
+let at = -1, goal = -1, busy = true, hurry = false // busy until the demo has loaded
 const pause = ms => hurry || still.matches ? 0 : wait(ms)
 const view = () => frame.contentDocument
 const dialog = () => $('dialog', view())
@@ -34,7 +35,7 @@ async function press(el) {
   const y = scrollY, reader = document.activeElement
   el.click()
   // A dialog in the frame takes the focus and may scroll this page. The reader keeps both.
-  if (document.activeElement === frame && reader !== frame) { frame.blur(); reader.focus({ preventScroll: true }) }
+  if (document.activeElement === frame) { frame.blur(); reader.focus({ preventScroll: true }) }
   if (scrollY !== y) scrollTo({ top: y, behavior: 'instant' })
   await pause(350)
 }
@@ -94,21 +95,12 @@ function point(els) {
 }
 
 // ---------- Playing ----------
-// Only a visitor who uses the demo needs its scrollbars.
-function awake(on) {
-  screen.classList.toggle('awake', on)
-  view().adoptedStyleSheets = on ? [] : [bare]
-}
 function ready() {
-  const w = frame.contentWindow
-  bare = new w.CSSStyleSheet()
-  bare.replaceSync('*{scrollbar-width:none}')
-  awake(false)
-  // The demo moves the focus to its new page. That must not pull the reader out of the text next to it.
-  const focus = w.HTMLElement.prototype.focus
-  w.HTMLElement.prototype.focus = function (options) { if (screen.classList.contains('awake')) focus.call(this, options) }
+  const w = frame.contentWindow, bare = new w.CSSStyleSheet()
+  bare.replaceSync('*{scrollbar-width:none}') // only the tour scrolls in the frame
+  view().adoptedStyleSheets = [bare]
+  w.HTMLElement.prototype.focus = () => {} // the demo moves the focus to its new page, the reader stays here
   w.history.pushState = (...entry) => w.history.replaceState(...entry)
-  view().addEventListener('click', e => { const link = e.target.closest('a[href^="../"]'); if (link) link.target = '_top' }, true)
 }
 async function restart() {
   await new Promise(done => { frame.addEventListener('load', done, { once: true }); frame.contentWindow.location.reload() })
@@ -116,7 +108,6 @@ async function restart() {
   at = -1
 }
 async function show(next) {
-  if (!bare) return // the demo is still loading
   const again = next <= at
   goal = next
   hurry = true
@@ -126,7 +117,6 @@ async function show(next) {
     if (again) await restart() // a step back starts the exercise again
     while (at !== goal) {
       if (goal < at) await restart()
-      awake(false)
       hurry = at + 1 < goal
       at++
       mark()
@@ -135,7 +125,7 @@ async function show(next) {
       point(steps[at].proof())
     }
   } catch (error) {
-    $('[role=status]', box).textContent = 'This step didn’t work in the frame. The full demo opens with the button below.'
+    $('[role=status]', box).textContent = 'This step didn’t work in the frame. The live demo opens with the button below.'
     box.classList.add('failed')
     console.error(error)
   }
@@ -154,10 +144,9 @@ function mark() {
 export function start() {
   $('ol', box).replaceChildren(...steps.map((step, i) => h('li', {}, h('button', { type: 'button', textContent: step.title, onclick: () => show(i) }), h('p', { textContent: step.text }))))
   nextStep.onclick = () => show(at === steps.length - 1 ? 0 : at + 1)
-  $('#wake').onclick = $('.shield').onclick = () => { if (bare) { awake(true); frame.focus() } }
   onScreen(frame, on => {
     if (!on || frame.src) return
-    frame.addEventListener('load', async () => { ready(); await wait(50); show(0) }, { once: true })
+    frame.addEventListener('load', async () => { ready(); await wait(50); busy = false; show(Math.max(goal, 0)) }, { once: true })
     frame.src = frame.dataset.src
   }, '600px')
   // The second step plays by itself once, when the demo is in the middle of the screen.
@@ -166,6 +155,6 @@ export function start() {
     if (!on || !teaser) return
     teaser = false
     await wait(1500)
-    if (at === 0 && !busy && !screen.classList.contains('awake')) show(1)
+    if (at === 0 && !busy) show(1)
   }, '-45% 0px')
 }

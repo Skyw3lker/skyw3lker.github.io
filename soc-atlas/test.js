@@ -27,19 +27,25 @@ function checks(){
  assert.equal(assessment(fresh).overall,null,'nothing measured gives no score')
  assert.equal(navigatorLayer(data.clients[0]).techniques.length,names.size)
 
- // The case study: Client 02 loses Microsoft Sentinel and moves its sign-in logs to Elastic.
+ // The case study: Client 02 loses Microsoft Sentinel and moves its sign-in logs to Elastic. The PDF prints these numbers.
  data=A.init();portal=false;go('overview',data.clients[1])
  const all=stats(data.clients),c=client(),s=c.sources.find(x=>x.name==='Entra sign-ins'),lost=environment(c,'Microsoft Sentinel')
  const same=(got,want,what)=>assert.equal(got.join(' '),want.join(' '),what)
  same([data.clients.length,all.seen,all.assets,all.open,all.met,all.due],[6,181,203,9,23,28],'overview')
  assert.equal(data.clients.reduce((n,x)=>n+volumeAll(x),0),1831525,'events in 24 h')
- same([lost.assets.length,lost.rules.length],[18,6],'impact of the outage')
- c.connectors['Microsoft Sentinel']=false
- assert(A.reroute(c,s,'Elastic',data.now));assert.equal(A.health(c,s),'Pending')
+ same([c.assets.length,c.sources.length,c.rules.length,lost.assets.length,lost.rules.length],[45,6,22,18,6],'size of Client 02 and impact of the outage')
+ const steps=[],step=()=>steps.push([assessment(c).overall,assessment(c).count('Covered'),stats([c]).seen].join(' '))
+ step();c.connectors['Microsoft Sentinel']=false
+ step();assert(A.reroute(c,s,'Elastic',data.now));assert.equal(A.health(c,s),'Pending')
  same([c.rules.filter(r=>r.source===s.id).length,c.assets.filter(x=>x.source===s.id).length],[5,9],'moved feed')
- s.state='Reporting';s.last=1;c.connectors['Microsoft Sentinel']=true
- const a=assessment(c)
- same([...['Covered','Partial','Unproven','Blind'].map(a.count),a.assurance],[12,2,5,3,55],'result of the case study')
+ step();s.state='Reporting';s.last=1
+ step();c.connectors['Microsoft Sentinel']=true
+ step()
+ const a=assessment(c),retest=c.rules.filter(r=>r.enabled&&r.source===s.id)
+ same([...['Covered','Partial','Unproven','Blind'].map(a.count),a.assurance,retest.length],[12,2,5,3,55,3],'result of the case study')
+ same([TARGET,...a.parts.map(p=>p[1])],[85,28,20,16,16,10,10],'target and weights')
+ for(const r of retest){r.proof='Covered';r.version=s.revision}
+ step();same(steps,['74 15 45','55 11 27','55 11 27','61 11 36','69 12 45','74 15 45'],'score, covered techniques and assets seen at each step of the PDF')
  assert.equal(c.tickets.find(t=>t.id===1201).origin,'Microsoft Sentinel','history stays with the first SIEM')
  console.log('ok · '+pages+' pages · case study numbers match')
 }

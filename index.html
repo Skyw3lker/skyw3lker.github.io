@@ -11,13 +11,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Mamdouh Ahmad | Senior SOC Engineer"><meta property="og:description" content="When an alert doesn’t fire, I find out why. Cut a wire, run the test and see how."><meta property="og:type" content="website"><meta property="og:url" content="https://skyw3lker.github.io/">
 <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
-<script type="module" src="site.js?v=2"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script type="module" src="site.js?v=3"></script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap bar">
 <a class="brand" href="#top"><svg viewBox="0 0 56 36" aria-hidden="true"><path d="M0 33 15 3h6l6 13-4 8-5-11L8 33zm20 0L35 3h6l15 30h-9l-9-20-10 20zM33 33l5-10 5 10z"/></svg><span>Mamdouh Ahmad<small lang="ar" dir="rtl">ممدوح أحمد</small></span></a>
-<nav id="nav" aria-label="Main"><a href="#projects">Work</a><a href="#practice">Method</a><a href="#experience">Experience</a><a href="#expertise">Tools</a><a href="#notes">Notes</a><a class="phone" href="#contact">Contact</a></nav>
+<nav id="nav" aria-label="Main"><a href="#projects">Work</a><a href="#practice">Method</a><a href="#experience">Career</a><a href="#expertise">Tools</a><a href="#notes">Notes</a><a class="phone" href="#contact">Contact</a></nav>
 <div class="live"><a id="count" href="#visit" title="This page logs your visit, in this tab only. See what the log says.">0 events</a><span>Dubai <time id="dubai">--:--</time></span></div>
 <button id="shift" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z"/></svg></button>
 <a class="btn small" href="#contact">Contact</a>
@@ -55,7 +55,7 @@
 <section id="projects" class="dark" data-name="SOC Atlas">
 <div class="wrap" id="soc-atlas">
 <div class="split">
-<h2>SOC Atlas, live in this page</h2>
+<h2>SOC Atlas: know which rules would really fire</h2>
 <div><p>“We onboarded that log source.” When did it last send an event the detection rule could actually use? That question kept coming up in my work with managed SOC teams, so I built SOC Atlas to answer it for clients on different SIEMs.</p>
 <p>It starts with what we agreed to monitor, then shows which sources are silent, which rules are blind and what to do next. The demo has six fictional clients, eight environments and four SIEM platforms.</p></div>
 </div>
@@ -64,11 +64,12 @@
 <h3>What happens when a SIEM goes dark</h3>
 <ol><li>One client runs two SIEMs. One of them stops, its sign-in logs move to the other, and the rules behind them need a new test. The case study tells the whole story.</li></ol>
 <p class="sr" role="status"></p>
-<div class="actions"><button type="button" class="btn solid" id="next-step">Start</button><button type="button" class="btn" id="wake">Use the demo yourself</button></div>
+<div class="actions"><button type="button" class="btn solid" id="next-step">Start</button><a class="btn" href="soc-atlas/" target="_blank" rel="noopener">Open the live demo<span class="sr"> in a new tab</span></a></div>
 </div>
-<div class="screen"><iframe id="atlas" title="SOC Atlas demo with fictional data" data-src="soc-atlas/#portal/2/platforms"></iframe><div class="shield"></div><svg id="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v17.5l4.6-4.2 2.9 6.7 3.2-1.4-2.9-6.6H18z"/></svg></div>
+<div class="screen"><iframe id="atlas" title="SOC Atlas demo with fictional data" data-src="soc-atlas/#portal/2/platforms" inert></iframe><a class="shield" href="soc-atlas/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span>Open the live demo in a new tab ↗</span></a><svg id="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v17.5l4.6-4.2 2.9 6.7 3.2-1.4-2.9-6.6H18z"/></svg></div>
 </div>
-<div class="under"><div class="actions"><a class="btn solid" href="soc-atlas/">Open the full demo</a><a class="btn" href="soc-atlas/SOC-Atlas-Detection-Assurance.pdf" target="_blank" rel="noopener">Read the case study (PDF, 8 pages)</a></div>
+<div class="under">
+<a class="brief" href="soc-atlas/SOC-Atlas-Detection-Assurance.pdf" target="_blank" rel="noopener"><img src="soc-atlas/brief.jpg" width="420" height="594" alt="" loading="lazy"><span><b>Product brief and case study</b>What SOC Atlas does, how it runs, and one customer’s SIEM outage from the first silent feed to the last retest.<small>PDF, 8 pages<span class="sr">, opens in a new tab</span></small></span></a>
 <p>Built with Node.js and Express. SOC Atlas connects to IBM QRadar, Elastic and CrowdStrike Falcon today. Microsoft Sentinel and Splunk are on the roadmap. The demo uses invented data and connects to nothing.</p></div>
 </div>
 </section>
@@ -164,39 +165,51 @@
 </div>
 </section>
 
-<section id="experience" data-name="Experience">
+<section id="experience" data-name="Career">
 <div class="wrap">
-<div class="split" id="about"><h2>Ten years in networks, then security operations</h2>
-<div><p>I started in 2008 with connectivity problems and server setups, and spent ten years on networks and network security in Egypt, the UAE, Saudi Arabia and Qatar. That background still shapes my investigations: I compare what the network saw with what the endpoint recorded before I draw a conclusion.</p>
-<p>At Obrela in Dubai I build logging pipelines and detection rules for enterprise and managed security (MSSP) environments. I lead containment with customers and mentor analysts on what to collect and when to escalate. I’m focused on hands-on SOC leadership: better detection coverage, and the people who investigate the alerts.</p></div></div>
-<div class="lanes" id="career"></div>
-<ol class="roles">
-<li class="role" data-place="UAE" data-from="2022.6" data-short="Obrela"><div><h3>Senior Security Engineer</h3><p class="where">Obrela, Dubai<br>Aug 2022 to today</p></div><ul>
+<div class="journey">
+<div id="about"><h2>Career journey</h2>
+<p>I started in 2008 with connectivity problems and server setups. Network security came next, then SIEM platforms and incident response, and today I build and test detections. Each step asked a different question. The early ones still help: I compare what the network saw with what the endpoint recorded before I draw a conclusion.</p></div>
+<div id="career"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg></div>
+<p class="now">At Obrela in Dubai I build logging pipelines and detection rules for enterprise and managed security (MSSP) environments. I lead containment with customers and mentor analysts on what to collect and when to escalate. I’m focused on hands-on SOC leadership: better detection coverage, and the people who investigate the alerts.</p>
+</div>
+<ol class="chapters">
+<li><div><h3>Detection engineering</h3><p class="where">2021 to today</p><p class="ask">Would we notice?</p></div>
+<ol>
+<li class="role" data-from="2022.6" data-short="Obrela" data-place="UAE"><h4>Senior Security Engineer</h4><p class="where">Obrela, Dubai<br>Aug 2022 to today</p><ul>
 <li>Build logging pipelines, integration tools and parsers for systems with unsupported formats or protocols.</li>
 <li>Develop SIEM correlation rules and EDR use cases for each customer’s infrastructure.</li>
 <li>Test detections alone and with red teams, find gaps in event collection and refine rules when an expected alert stays silent.</li>
 <li>Automate log onboarding, parsing and response tasks with Python, Bash and PowerShell.</li>
 <li>Assess SOC maturity and turn coverage gaps into logging and correlation requirements.</li>
 <li>Lead incident response and coordinate containment with customers.</li></ul></li>
-<li class="role" data-place="UAE" data-from="2021.85" data-to="2022.55" data-side="left" data-short="Malcrove"><div><h3>Cyber Security Consultant</h3><p class="where">Malcrove, Dubai<br>Nov 2021 to Jul 2022</p></div><ul>
+<li class="role" data-from="2021.85" data-short="Malcrove" data-place="UAE"><h4>Cyber Security Consultant</h4><p class="where">Malcrove, Dubai<br>Nov 2021 to Jul 2022</p><ul>
 <li>Investigated threats across networks and endpoints and documented root causes, remediation and prevention.</li>
 <li>Built detection rules for published vulnerabilities and pipelines for non-standard logs.</li>
 <li>Created detection playbooks, escalation matrices and SOC onboarding procedures.</li>
 <li>Wrote industry-specific advisories with indicators of compromise and mitigation steps.</li></ul></li>
-<li class="role" data-place="Egypt" data-from="2018" data-to="2021.8" data-short="ZINAD"><div><h3>Senior Security Consultant</h3><p class="where">ZINAD, Egypt<br>2018 to Oct 2021</p></div><ul>
+</ol></li>
+<li><div><h3>SIEM and incident response</h3><p class="where">2018 to 2021</p><p class="ask">What happened?</p></div>
+<ol>
+<li class="role" data-from="2018" data-short="ZINAD" data-place="Egypt"><h4>Senior Security Consultant</h4><p class="where">ZINAD, Egypt<br>2018 to Oct 2021</p><ul>
 <li>Deployed and tuned SIEM platforms for enterprises and MSSPs, and trained SOC teams to run them after handover.</li>
 <li>Built SOAR playbooks to automate incident handling.</li>
 <li>Led data breach investigations, DDoS response and the remediation of compromised systems.</li>
 <li>Delivered large FortiGate, FortiAnalyzer and Palo Alto Networks deployments in Egypt, the Gulf, Morocco and Malaysia.</li>
 <li>Designed and audited zero trust networks using NIST and CIS guidance, with IAM, PAM and data protection controls.</li></ul></li>
-</ol>
-<ol class="early">
-<li class="role net" data-place="Egypt" data-from="2017" data-to="2018" data-side="left" data-short="Bank"><h3>Senior Network Security Engineer</h3><p class="where">Banking client, through ZINAD, Egypt<br>2017 to 2018</p><p>Managed branch VPNs, firewalls and email and web security, investigated alerts and coordinated policy changes with vendors.</p></li>
-<li class="role net" data-place="Qatar" data-from="2014" data-to="2017" data-short="Ministry of Education"><h3>Senior Network Security Engineer</h3><p class="where">Ministry of Education, Qatar<br>2014 to 2017</p><p>Ran enterprise web proxies and perimeter security, assessed emerging threats and introduced new controls.</p></li>
-<li class="role net" data-place="Saudi Arabia" data-from="2012" data-to="2014" data-short="Abad Systems"><h3>Network Security Engineer</h3><p class="where">Abad Systems, Saudi Arabia<br>2012 to 2014</p><p>Maintained enterprise security systems and trained IT teams in CCNA, CCNP and CompTIA A+, Network+ and Security+ material.</p></li>
-<li class="role net" data-place="UAE" data-from="2010" data-to="2012" data-short="Pacific Controls"><h3>Network Security Engineer</h3><p class="where">Pacific Controls, UAE<br>2010 to 2012</p><p>Maintained enterprise network defenses and deployed controls against emerging threats.</p></li>
-<li class="role net" data-place="Egypt" data-from="2008" data-to="2010" data-short="Starware"><h3>Network Engineer</h3><p class="where">Starware, Egypt<br>2008 to 2010</p><p>Configured LAN, WAN and servers and solved connectivity problems for enterprise customers and field engineers.</p></li>
-<li><h3>BSc in Computer Science</h3><p class="where">Mansoura University, Egypt<br>2008</p><p>I designed and implemented a campus firewall as my graduation project.</p></li>
+</ol></li>
+<li><div><h3>Network security</h3><p class="where">2010 to 2018</p><p class="ask">Should it connect?</p></div>
+<ol class="two">
+<li class="role" data-from="2017" data-short="Bank" data-place="Egypt"><h4>Senior Network Security Engineer</h4><p class="where">Banking client, through ZINAD, Egypt<br>2017 to 2018</p><p>Managed branch VPNs, firewalls and email and web security, investigated alerts and coordinated policy changes with vendors.</p></li>
+<li class="role" data-from="2014" data-short="Ministry of Education" data-place="Qatar"><h4>Senior Network Security Engineer</h4><p class="where">Ministry of Education, Qatar<br>2014 to 2017</p><p>Ran enterprise web proxies and perimeter security, assessed emerging threats and introduced new controls.</p></li>
+<li class="role" data-from="2012" data-short="Abad Systems" data-place="Saudi Arabia"><h4>Network Security Engineer</h4><p class="where">Abad Systems, Saudi Arabia<br>2012 to 2014</p><p>Maintained enterprise security systems and trained IT teams in CCNA, CCNP and CompTIA A+, Network+ and Security+ material.</p></li>
+<li class="role" data-from="2010" data-short="Pacific Controls" data-place="UAE"><h4>Network Security Engineer</h4><p class="where">Pacific Controls, UAE<br>2010 to 2012</p><p>Maintained enterprise network defenses and deployed controls against emerging threats.</p></li>
+</ol></li>
+<li><div><h3>Networks</h3><p class="where">2008 to 2010</p><p class="ask">Does it connect?</p></div>
+<ol class="two">
+<li class="role" data-from="2008" data-short="Starware" data-place="Egypt"><h4>Network Engineer</h4><p class="where">Starware, Egypt<br>2008 to 2010</p><p>Configured LAN, WAN and servers and solved connectivity problems for enterprise customers and field engineers.</p></li>
+<li><h4>BSc in Computer Science</h4><p class="where">Mansoura University, Egypt<br>2008</p><p>I designed and implemented a campus firewall as my graduation project.</p></li>
+</ol></li>
 </ol>
 </div>
 </section>

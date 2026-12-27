@@ -3,7 +3,7 @@ import { HEARTBEAT, rebuild } from './rules.js'
 import * as cable from './cable.js'
 import * as cases from './cases.js'
 import * as lab from './lab.js'
-import * as tour from './tour.js'
+import * as tour from './tour.js?v=3'
 
 const root = document.documentElement
 const { log, record } = cable
@@ -51,29 +51,35 @@ $('#copy-list').onclick = e => copy(e.currentTarget, '## ' + $('#checklist h3').
   items.map(label => `- [${$('input', label).checked ? 'x' : ' '}] ${label.textContent.trim()}`).join('\n') + '\n')
 
 // ---------- Career ----------
-const roles = $$('.role')
+// One cable from 2008 to today. It climbs a level with every chapter, and at its end the four pairs come out.
 const today = 1970 + Date.now() / 31556952e3 // in years
-lanes($('#career'), {
-  from: 2008, to: today,
-  ticks: Array.from({ length: (today - 2006.5) / 2 }, (_, i) => ({ at: 2008 + 2 * i, text: 2008 + 2 * i })), // the last year needs half a year of space
-  rows: ['Egypt', 'UAE', 'Saudi Arabia', 'Qatar'].map(place => ({
-    label: place,
-    items: roles.filter(role => role.dataset.place === place).reverse().map(role => {
-      const title = $('h3', role).textContent + ', ' + role.dataset.short
-      const el = h('button', { type: 'button', className: (role.classList.contains('net') ? 'net ' : '') + (role.dataset.side ?? ''), title, ariaLabel: title,
-        onclick: () => {
-          role.scrollIntoView({ block: 'center' })
-          role.animate(['8c', '00'].map(alpha => ({ background: '#ffc21f' + alpha, boxShadow: '0 0 0 12px #ffc21f' + alpha })), { duration: 3000, easing: 'ease-in' })
-        } }, h('span', { textContent: role.dataset.short }))
-      return { from: +role.dataset.from, to: +role.dataset.to || today, el }
-    })
-  }))
+const across = year => 100 * (year - 2008) / (today + 1.2 - 2008) // the open end needs space after today
+const levels = [86, 67, 39, 17] // both axes are in % of the drawing
+const chapters = $$('.chapters>li').reverse(), roles = $$('.role').reverse()
+const from = roles.map(role => +role.dataset.from).concat(today)
+function put(el, year, level, until) {
+  Object.assign(el.style, { left: across(year) + '%', top: levels[level] + '%', width: until ? across(until) - across(year) + '%' : '' })
+  return el
+}
+let line = 'M2 ' + levels[0]
+const steps = chapters.map((chapter, i) => {
+  const first = roles.findIndex(role => chapter.contains(role)), x = across(from[first])
+  if (i) line += `H${x - 3}Q${x} ${levels[i - 1]} ${x} ${levels[i - 1] - 6}V${levels[i] + 6}Q${x} ${levels[i]} ${x + 3} ${levels[i]}`
+  return put(h('p', { className: 'step' }, h('small', { textContent: Math.floor(from[first]) }), h('b', { textContent: $('h3', chapter).textContent }), $('.ask', chapter).textContent),
+    from[first], i, from[roles.findLastIndex(role => chapter.contains(role)) + 1])
 })
-onScreen($('#career'), on => { if (on) $('#career').classList.add('grown') }, '-15% 0px')
-// A name that is longer than its bar stands next to it: on the left if the next bar would be in the way.
-new ResizeObserver(() => {
-  for (const bar of $$('#career button')) bar.classList.toggle('tight', bar.firstChild.offsetWidth + 14 > bar.clientWidth)
-}).observe($('#career'))
+const jobs = roles.map((role, i) => {
+  const level = chapters.findIndex(chapter => chapter.contains(role)), { short, place } = role.dataset
+  return put(h('button', { type: 'button', className: i && !chapters[level].contains(roles[i - 1]) ? 'bend' : '', title: $('h4', role).textContent,
+    onclick: () => {
+      role.scrollIntoView({ block: 'center' })
+      role.animate(['8c', '00'].map(alpha => ({ background: '#ffc21f' + alpha, boxShadow: '0 0 0 12px #ffc21f' + alpha })), { duration: 3000, easing: 'ease-in' })
+    } }, h('b', { textContent: short }), ' ' + place), from[i], level, from[i + 1])
+})
+$('#career path').setAttribute('d', line + 'H' + across(today))
+$('#career').append(put(h('i', { className: 'plug' }), 2008, 0), ...steps, ...jobs,
+  put(h('span', { className: 'ends' }, ...['delivery', 'time', 'fields', 'rule'].map(pair => h('i', { className: pair })), h('small', { textContent: 'today' })), today, 3))
+onScreen($('.journey'), on => { if (on) $('#career').classList.add('grown') }, '-25% 0px') // not #career itself: its own clip-path can hide it from the observer
 
 // ---------- Tools ----------
 // The port lights of the rack blink with every event of this page, like those of a switch.
