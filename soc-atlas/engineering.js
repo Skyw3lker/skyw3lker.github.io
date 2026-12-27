@@ -11,7 +11,7 @@ function mapRule(c,id){
 }
 function ruleDetail(c,r){
  const x=evaluateRule(c,r)
- const fields=facts([['Technique',r.tech+' · '+names.get(r.tech)],['Required feed',x.s.name],['Health',x.health],['Configuration',r.enabled?'Enabled':'Disabled'],['Assessment',x.state],['Last test',r.version===x.s.revision?r.proof:'Input changed']])
+ const fields=facts([['Technique',r.tech+' · '+names.get(r.tech)],['Configuration',r.enabled?'Enabled':'Disabled'],['Assessment',x.state]])
  const update=(text,fn)=>{fn();change(c,r.name+' · '+text)}
  let tools=btn('Inspect feed',()=>sourceDetail(c,x.s))
  if(!portal&&!A.archived(c)){
@@ -21,28 +21,24 @@ function ruleDetail(c,r){
    tools+=btn('Flag field gap',()=>update('Field gap',()=>{r.proof='Partial';r.version=x.s.revision}))
   }
  }
- show(esc(r.name),fields+'<div class="tools">'+tools+'</div>')
+ show(esc(r.name),fields+'<h3>What this rule needs</h3>'+table(['Input','Name','State'],dependencies(c,r).map(([kind,name,state])=>[kind,esc(name),pill(state)]))+'<div class="tools">'+tools+'</div>')
 }
 function tabs(c){
- const pages={engineering:'Use cases',rules:'Rule health',ops:'Rule ops',telemetry:'Telemetry',noise:'Noise',engine:'Engine health',readiness:'Readiness',mitre:'MITRE coverage'}
+ const pages={engineering:'Mapped rules',rules:'Rule health',noise:'Noise'}
+ if(!pages[view])return ''
  return '<div class="tools">'+Object.entries(pages).map(([v,t])=>btn(t,()=>go(v,c),view===v?'primary':'')).join('')+'</div>'
 }
 function engineeringPage(c){
  const a=assessment(c),w=!A.archived(c)
- const title={engineering:'Use case catalog',rules:'Rule health',ops:'Rule operations',telemetry:'Telemetry coverage',noise:'Signal and noise',engine:'Engine health',readiness:'Assessment readiness'}[view]
- const head=heading(title,esc(c.name)+' · '+c.destination+' · Synthetic assessment',w&&view==='engineering'?btn('Map use case',()=>mapRule(c),'primary','add'):btn('Export assessment',()=>download('assessment',{simulation:true,...assessmentReport(c)}),'','export'))+tabs(c)
+ const title={engineering:'Detection engineering',rules:'Rule health',telemetry:'Telemetry coverage',noise:'Signal and noise',engine:'Engine health',readiness:'Detection readiness'}[view]
+ const head=heading(title,esc(c.name)+' · '+A.destinations(c).join(' + ')+' · Invented assessment',w&&view==='engineering'?btn('Map use case',()=>mapRule(c),'primary','add'):btn('Export assessment',()=>download('assessment',{simulation:true,...assessmentReport(c)}),'','export'))+tabs(c)
  const m=stats([c])
  if(view==='readiness'){
    const checks=[['Scope confirmation',m.approved,m.scope,'scope'],['Reporting inputs',m.reporting,m.sources,'telemetry'],['Observed inventory',m.seen,m.assets,'assets'],['Enabled rules',c.rules.filter(r=>r.enabled).length,c.rules.length,'rules'],['Validated detections',a.covered,c.rules.length,'mitre']]
-   return head+panel('Assurance maturity · '+a.maturity+' / 4',table(['Control','Evidence','Progress','Review'],checks.map(([k,n,d,v])=>[k,n+' / '+d,bar(n,d),link('Inspect →',v,c)])),pill(a.risk))+
+   return head+panel('Readiness checks',table(['Control','Evidence','Progress','Review'],checks.map(([k,n,d,v])=>[k,n+' / '+d,bar(n,d),link('Inspect →',v,c)])),pill(a.risk))+
      panel('Outstanding work',a.tasks.length?table(['Recommendation','Items','Owner','Review'],a.tasks.map(([k,n,v])=>[k,n,v==='scope'?'Customer liaison':'SOC engineering',link('Open',v,c)])):empty('No outstanding checks'))
  }
- if(view==='engine')return head+panel('Collection infrastructure',table(['Component','State','Assigned','Reporting','Capacity check','Action'],c.collectors.map((x,i)=>{
-   const feeds=c.sources.filter(s=>s.relay===i)
-   const count=feeds.filter(s=>A.health(c,s)==='Reporting').length
-   return [x.id,pill(!w?'Paused':x.up?'Online':'Offline'),feeds.length,count,feeds.length+' / 8 feed slots'+bar(Math.min(8,feeds.length),8),w?btn(x.up?'Simulate outage':'Restore',()=>{x.up=!x.up;change(c,x.id+' state changed')}):'—']
- })),link('Service delivery →','service'))+
- panel('Pipeline checks',table(['Check','Result','Basis'],[['Delivery',pct(m.reporting,m.sources),'Verified feeds'],['Collector redundancy',c.collectors.filter(x=>x.up).length+' / 2','Online relays'],['Input gaps',a.count('Blind'),'Blind rules']]))+'<p>Collector simulation only. No host metrics or SIEM diagnostics are collected.</p>'
+ if(view==='engine')return head
  if(view==='noise'||view==='telemetry'){
   const noise=view==='noise',volume=s=>A.history({...c,sources:[s]}).reduce((a,b)=>a+b,0)
   const total=volumeAll(c)
@@ -54,11 +50,11 @@ function engineeringPage(c){
   }).sort((x,y)=>noise?parseFloat(y.cells[2])-parseFloat(x.cells[2]):0))+
   (noise?'<p>Review feeds above 25% of historical ingestion. High volume alone does not establish a false positive.</p>':'')
  }
- const ops=view==='ops',health=view==='rules'
- return head+grid(ops?'Portability review · sample targets':health?'Detection evidence':'Mapped detections',ops?['Rule','Input','Sentinel','Splunk ES','XSIAM','Google SecOps']:['Rule','Technique','Feed','Configuration','Evidence','Next step'],a.rules.map(({r,s,state})=>{
+ const health=view==='rules'
+ return head+grid(health?'Detection evidence':'Mapped detections',['Rule','Technique','Feed','Configuration','Evidence','Next step'],a.rules.map(({r,s,state})=>{
    const label=btn(esc(r.name),()=>ruleDetail(c,r),'link')
    const next=!r.enabled?'Enable rule':state==='Blind'?'Restore feed':state==='Partial'?'Map fields':state==='Unproven'?'Validate':'Monitor'
-   return {state,text:r.name+' '+r.tech+' '+s.name,cells:ops?[label,esc(profile(c,s).Format),...['ASIM','CIM','XDM','UDM'].map(schema=>state==='Covered'?'Check '+schema:'Resolve input first')]:[label,btn(r.tech,()=>technique(c,r.tech),'link'),btn(esc(s.name),()=>sourceDetail(c,s),'link'),pill(r.enabled?'Enabled':'Disabled'),pill(state),next]}
- }).sort((x,y)=>health?levels.indexOf(y.state)-levels.indexOf(x.state):0))+(ops?'<p>Review checklist only. Target field mappings and rule conversions have not been tested.</p>':'')
+   return {state,text:r.name+' '+r.tech+' '+s.name,cells:[label,btn(r.tech,()=>technique(c,r.tech),'link'),btn(esc(s.name),()=>sourceDetail(c,s),'link'),pill(r.enabled?'Enabled':'Disabled'),pill(state),next]}
+ }).sort((x,y)=>health?levels.indexOf(y.state)-levels.indexOf(x.state):0))
 }
 function volumeAll(c){return A.history(c).reduce((a,b)=>a+b,0)}

@@ -4,7 +4,7 @@ const target=t=>A.missed(t,data.now)?'Missed':t.delay===null?'Pending':'Met'
 const priority=t=>'P'+(Object.keys(A.sla).indexOf(t.severity)+1)
 function incidentPage(c){
   const list=portal?[c]:active(),rows=incidentRows(list),m=stats(list)
-  return heading(portal?'Security incidents':'Incident queue',portal?'Follow investigation progress and response commitments.':'Grouped alerts across active customers · Priority follows severity.',!portal?btn('Advance 15 min',()=>{data.now+=15;render();toast('Exercise clock advanced')},'','time'):'')+
+  return heading(portal?'Security incidents':'Incident queue',portal?'Follow investigation progress and response commitments.':'Grouped alerts across active customers · Priority follows severity.',!portal?btn('Advance 15 min',()=>{advance(15);render();toast('Exercise clock advanced')},'','time'):'')+
     cards(['New','Investigating','Escalated','Resolved'].map((state,i)=>['cases',state,rows.filter(x=>x.t.status===state).length,['Awaiting response','Assigned to analyst','Lead review','Investigation complete'][i],()=>{filter={state};render()}]))+
     grid('Incident management',['Alert / incident',...(portal?[]:['Customer']),'Severity','Status','Assigned to','Response / target','SLA'],rows.map(({c,t})=>({
       text:[t.title,c.name,t.origin,t.id,t.status,t.severity,t.owner,target(t)].join(' '),state:t.status,
@@ -25,20 +25,21 @@ function incident(c,t){
   })
 }
 const timeline=items=>items.length?items.map(x=>`<div class="event"><time>${A.stamp(x.at)}</time>${esc(x.text)}${!portal&&x.internal?' · '+esc(x.internal):''}</div>`).join(''):empty()
+// State of the service. Its words differ from the bands of the assessment score, so that nobody mixes them up.
 function healthLabel(c){
   const m=stats([c])
-  return A.archived(c)?'Paused':m.critical||c.sources.some(s=>A.health(c,s)==='Disconnected')||m.stale||c.rules.some(x=>!x.enabled)||c.assets.some(a=>!a.expected)||c.requests.some(r=>r.status!=='Complete')?'At risk':c.stage==='Onboarding'||m.approved<m.scope||m.reporting<m.sources||m.approved>m.reporting?'Onboarding':'Healthy'
+  return A.archived(c)?'Paused':m.critical||c.sources.some(s=>A.health(c,s)==='Disconnected')||m.stale||c.rules.some(x=>!x.enabled)||c.assets.some(a=>!a.expected)||c.requests.some(r=>r.status!=='Complete')?'At risk':c.stage==='Onboarding'||m.approved<m.scope||m.reporting<m.sources||m.approved>m.reporting?'Onboarding':'On track'
 }
-const identity=c=>`<span class="identity"><i class="c${c.id%5}">${esc(c.id<=A.base.length?String(c.id).padStart(2,'0'):c.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</i><span>${link(esc(c.name),'service',c)}<small>${esc(c.sector)} · ${A.destinations(c).map(k=>platformInfo[k][0]).join(' + ')}</small></span></span>`
+const identity=c=>`<span class="identity"><i class="c${c.id%5}">${esc(c.id<=A.base.length?String(c.id).padStart(2,'0'):c.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</i><span>${link(esc(c.name),'scorecard',c)}<small>${esc(c.sector)} · ${A.destinations(c).map(k=>platformInfo[k][0]).join(' + ')}</small></span></span>`
 function customerGrid(list,compact=false){
   const rows=list.map(c=>{
-    const m=stats([c])
-    return {text:c.name+' '+c.sector+' '+A.destinations(c).join(' ')+' '+healthLabel(c),state:c.stage,cells:[identity(c),pill(healthLabel(c)),...(compact?[]:[pill(c.stage),link(m.approved+' / '+m.scope,'scope',c)]),
+    const m=stats([c]),a=assessment(c)
+    return {text:c.name+' '+c.sector+' '+A.destinations(c).join(' ')+' '+healthLabel(c),state:c.stage,cells:[identity(c),link((a.overall??'—')+' / 100','scorecard',c)+'<small>'+a.risk+'</small>',pill(healthLabel(c)),...(compact?[]:[pill(c.stage),link(m.approved+' / '+m.scope,'scope',c)]),
       link(m.seen+' / '+m.assets,'assets',c)+bar(m.seen,m.assets),link(m.reporting+' / '+m.sources,'sources',c),
-      btn(m.open+' open',()=>{go('cases',c);filter.q=c.name;render()},'link'),pct(m.met,m.due),btn('Open',()=>go('service',c),'link','right')]}
+      btn(m.open+' open',()=>{go('cases',c);filter.q=c.name;render()},'link'),pct(m.met,m.due),btn('Open',()=>go('scorecard',c),'link','right')]}
   })
-  const heads=['Customer','Health',...(compact?[]:['Service','Approved']),'Coverage','Feeds','Incidents','SLA','Workspace']
-  return compact?panel('Customer health',table(heads,rows.map(r=>r.cells)),link('Manage customers →','customers')):grid('Customer portfolio',heads,rows)
+  const heads=['Customer','Score','Delivery',...(compact?[]:['Service','Approved']),'Coverage','Feeds','Incidents','SLA','Workspace']
+  return compact?panel('Customers',table(heads,rows.map(r=>r.cells)),link('Manage customers →','customers')):grid('Customer portfolio',heads,rows)
 }
 function customerPage(){
   const list=active(),m=stats(list)
@@ -50,10 +51,10 @@ function customerPage(){
     panel('Recent service activity',timeline(data.clients.flatMap(c=>c.audit.map(a=>({...a,text:c.name+' · '+a.text}))).sort((a,b)=>b.at-a.at).slice(0,4)))
 }
 function addCustomer(){
-  show('Onboard customer','<p>Use fictional details only. No data is sent to a server.</p>'+input('name','','Customer',true)+input('sector','','Sector',true)+select('destination',A.platforms,null,'Destination'),'Start onboarding',v=>{
+  show('Add customer','<p>Use fictional details only. No data is sent to a server.</p>'+input('name','','Customer',true)+input('sector','','Sector',true)+select('destination',A.platforms,null,'Destination'),'Add customer',v=>{
     if(data.clients.some(c=>c.name.toLowerCase()===v.name.toLowerCase()))return 'Name already in use.'
     const c=A.customer(v.name,v.sector,data.clients.length+1,v.destination)
-    data.clients.push(c);change(c,'Onboarding started','scope')
+    data.clients.push(c);change(c,'Customer added','integrations')
   })
 }
 function servicePage(c){

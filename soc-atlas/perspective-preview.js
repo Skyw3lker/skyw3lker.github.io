@@ -47,10 +47,11 @@ function attention(list){
 }
 function overviewPage(c){
   const list=portal?[c]:active(),m=stats(list)
+  const a=assessment(c)
   return heading(portal?esc(c.name):'Executive overview',portal?'Security coverage and service updates · '+c.stage:'Monitor service delivery across fictional customer environments.',
-    portal?btn('Service requests',()=>go('service'),'primary','service'):btn('MSSP master view',()=>go('master'),'','master')+btn('View analytics',()=>go('reports'),'primary','reports'))+
-    metricCards(list,portal?c:null)+platformStrip(list)+(portal?customerActions(c):'')+
-    (portal?panel('Detection assurance · '+assessment(c).assurance+'%',`<div class="measure">Maturity ${assessment(c).maturity} / 4 · ${assessment(c).covered} of ${names.size} Enterprise techniques covered in this simulation.</div>`,link('Explore MITRE coverage →','mitre')):'')+
+    portal?btn('Written reports',()=>go('library'),'primary','library'):btn('MSSP master view',()=>go('master'),'','master')+btn('View analytics',()=>go('reports'),'primary','reports'))+
+    (portal?scorecard(c):'')+metricCards(list,portal?c:null)+platformStrip(list)+(portal?customerActions(c):'')+
+    (portal?panel('Detection assurance · '+percent(a.assurance),`<div class="measure">Maturity ${a.maturity??'—'} / 4 · ${a.covered} of ${names.size} Enterprise techniques covered in this simulation.</div>`,link('Explore MITRE coverage →','mitre')):'')+
     '<div class="pair">'+chart(list)+attention(list)+'</div>'+
     (portal?panel('Connected products',table(['Technology','Feed','Last event','Health'],c.sources.map(s=>[esc(A.title(profile(c,s))),btn(esc(s.name),()=>sourceDetail(c,s),'link'),lastEvent(s),pill(A.health(c,s))])),link(m.reporting+' / '+m.sources+' reporting →','sources')):customerGrid(list,true))
 }
@@ -78,11 +79,12 @@ function architecture(){
     panel('Operational data flow',`<div class="flow">${flows.map(([i,n,t,k,p,v])=>btn(`<span>${icon(i)} ${n} →</span><h3>${t}</h3><strong>${k}</strong><p>${p}</p>`,()=>go(v),'node')).join('')}</div>
     <div class="spine">Shared exercise state · Customer → Profile revision → Feed → SIEM → Detection / incident</div>
     <div class="dual">${btn('Provider console · portfolio and operations',()=>go('overview'))}${btn('Customer preview · scoped service records',()=>{portal=true;go('overview')})}</div>`,pill('Browser simulation'))+
-    panel('Deployment boundaries',table(['Layer','Current implementation','Production requirement'],[
-      ['Experience','Static browser application · in-memory edits','Authenticated sessions and role checks'],
-      ['Data','Synthetic tenant projections · shared browser memory','Tenant isolation enforced in APIs and storage'],
-      ['Collection','Generated history and manual event simulation','Managed connectors, queues and secret storage'],
-      ['Evidence','Session timeline and JSON reports','Durable audit trail and access-controlled exports']
+    panel('Demo and product',table(['Part','This demo','SOC Atlas on the server of the provider'],[
+      ['Access','No login','Administrator login and read-only customer login. Each request is checked against the customer'],
+      ['Data','Invented records in the memory of the browser','One store per customer. A failed sync keeps the last good data'],
+      ['Collection','Generated history and a simulated sync','Read-only connections to IBM QRadar, Elastic and CrowdStrike Falcon, every hour'],
+      ['Assessment','Scores and reports from the invented records','Rebuilt after each sync and published only when all checks pass'],
+      ['Planned','Marked with the word "Planned"','Microsoft Sentinel, Splunk ES, incident queue, guided onboarding, service requests']
     ]))+
-    panel('Reference workbench', '<div class="measure">The separate Node.js and Express workbench gathers evidence, computes assessment snapshots and serves them for analyst review. This simulation runs independently.</div>')
+    panel('Technology','<div class="measure">SOC Atlas runs on Node.js and Express in the network of the provider. This demo is a separate simulation in the browser and shares no data with it.</div>')
 }

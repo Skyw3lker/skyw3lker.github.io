@@ -23,9 +23,9 @@ function platformStrip(list){
    const count=rows.reduce((n,x)=>n+x.feeds.length,0),ok=rows.reduce((n,x)=>n+x.reporting,0)
    const online=rows.filter(x=>x.c.connectors[k]&&!A.archived(x.c)).length
    return btn(`<span class="vendor"><i>${platformInfo[k][3]}</i>${k}${icon('right')}</span>
-    <span class="vendorData"><b>${ok} / ${count}</b> feeds reporting</span>
+    <span class="vendorData"><b>${ok} / ${count}</b> feeds reporting ${planned.includes(k)?plan:''}</span>
     ${bar(ok,count)}<span>${online} of ${rows.length} environments connected</span>`,
-    ()=>{if(portal||view==='service')return platformDetail(rows[0]);go('platforms');filter={platform:k};render()},'siemTile vendor'+i)
+    ()=>{if(portal||view==='service'||view==='scorecard')return platformDetail(rows[0]);go('platforms');filter={platform:k};render()},'siemTile vendor'+i)
  }).join('')
  if(!tiles)return ''
  return `<div class="siemBand"><div class="row"><h2>${portal?'Your SIEM environments':'SIEM operations'}</h2>${link(portal?'View coverage':'All environments','platforms')}</div><div class="siemTiles">${tiles}</div></div>`
@@ -40,10 +40,11 @@ function platformPage(c){
    [...new Set(rows.map(x=>x.k))].map(k=>btn(platformInfo[k][0],()=>{filter={platform:k};render()},filter.platform===k?'primary':'')).join('')
  return heading(portal?'SIEM coverage':'SIEM operations','Inspect collection paths, reporting gaps and dependent detections. All connections are simulated.',
    btn('Simulation details',simulationDetails))+
+   '<p class="notice"><strong>Planned connectors.</strong> SOC Atlas connects to IBM QRadar, Elastic and CrowdStrike Falcon today. Microsoft Sentinel and Splunk ES are on the roadmap and appear here with invented data.</p>'+
    grid('Environments',['Platform','Customer','Health','Feeds reporting','Linked assets','Detection rules','Details'],subset.map(x=>{
      const {k,c,state,label,reporting,feeds,assets,rules}=x
      return {state,text:searchText(x),cells:[
-       btn(k,()=>platformDetail(x),'link')+'<small>'+label+'</small>',portal?esc(c.name):link(esc(c.name),'service',c),
+       btn(k,()=>platformDetail(x),'link')+'<small>'+label+(planned.includes(k)?plan:'')+'</small>',portal?esc(c.name):link(esc(c.name),'scorecard',c),
        pill(state),reporting+' / '+feeds.length+bar(reporting,feeds.length),assets.length,rules.length,
        btn('Inspect',()=>platformDetail(x),'','right')]}
    }),controls)+panel('Collection exceptions',table(['Customer','Feed','SIEM','Status','Next action'],subset.filter(matches).flatMap(x=>x.feeds.flatMap(s=>{
@@ -54,8 +55,9 @@ function platformPage(c){
    }))))
 }
 function simulationDetails(){
- show('Simulation details','<p>All customers, feeds and measurements are fictional. No credentials or external systems are used. Refresh to reset the exercise.</p>'+
- facts([['IBM QRadar','The local project includes an assessment module. This demo uses sample evidence.'],['Elastic','The local project includes inventory services.'],['Microsoft Sentinel','The local adapter is a placeholder.'],['Splunk ES','Illustrative routing scenario only.'],['Isolation','The preview filters records in this browser. Production requires server-side authorization for each customer.']]))
+ show('Simulation details','<p>All customers, log sources and numbers in this demo are invented. The demo has no server, no login and no connection. A refresh discards all changes.</p><h3>What the product does today</h3>'+
+ facts([['IBM QRadar','Full assessment: inventory, telemetry, rules, engine health, reports and migration plans'],['Elastic','Inventory, log sources, telemetry health and Kibana rules'],['CrowdStrike Falcon','Host inventory'],['Sync','Every hour and on request. The product only reads from the SIEM.'],['Access','Administrator login and read-only customer login. The server checks the customer on every request.']])+
+ '<h3>What is planned</h3>'+facts([['Connectors','Microsoft Sentinel and Splunk ES'],['Service pages','Incident queue, guided onboarding and service requests'],['Customer portal','The customer login opens the executive view today. The other portal pages of this demo are planned.']]))
 }
 function platformDetail(x){
  const {c,k,state,label,model,feeds,rules,assets,reporting}=x

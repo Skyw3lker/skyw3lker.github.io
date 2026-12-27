@@ -2,31 +2,11 @@
 function diagnostics(c){
  const a=assessment(c)
  const hits=s=>c.tickets.filter(t=>t.source===s.id)
- const nodes=c.collectors.map((x,i)=>{
-   const feeds=c.sources.filter(s=>s.relay===i)
-   const inputs=feeds.filter(s=>A.health(c,s)==='Reporting')
-   const eps=inputs.reduce((n,s)=>n+volumeAll({...c,sources:[s]}),0)/86400
-   return {x,feeds,inputs,eps,online:x.up&&!A.archived(c),disk:30+feeds.length*6}
- })
- if(view==='engine'){
-   function details(n){
-    show(n.x.id+' · Diagnostics',facts([['Role','Event collector'],['Delivery',n.inputs.length+' / '+n.feeds.length],['Queue',n.online?'Processing':'Paused'],['Pipeline check','Compare assigned feeds with verified receipts.'],['Storage check',n.disk>80?'Review retention':'Within sample budget'],['Capacity check',n.eps>8?'Review sustained load':'Within sample budget']])+table(['Feed','Status'],n.feeds.map(s=>[btn(esc(s.name),()=>sourceDetail(c,s),'link'),pill(A.health(c,s))])))
-   }
-   return panel('Deployment and system vitals',table(['Component','Reachability','CPU model','Storage','EPS / budget','Service'],nodes.map(n=>[btn(n.x.id,()=>details(n),'link'),pill(n.online?'Online':'Offline'),n.online?Math.min(100,Math.round(10+n.eps*7))+'%':'—',Math.min(n.disk,100)+'%',n.eps.toFixed(2)+' / 8',n.online?'Running':'Stopped'])))+
-    panel('Pipeline and detection loss',table(['Relay','Assigned','Unavailable','Dependent blind rules','Support tools'],nodes.map(n=>[n.x.id,n.feeds.length,n.feeds.length-n.inputs.length,a.rules.filter(x=>n.feeds.includes(x.s)&&x.state==='Blind').length,btn('Diagnostics',()=>details(n))])))+recommendations(c)
- }
- if(view==='telemetry'){
-   const samples=[['4624','Logon success',1],['4625','Logon failure',1],['4688','Process creation',1],['4720','Account created',1]]
-   const win=c.sources.find(s=>profile(c,s).Product==='Windows Server')
-   const linux=c.sources.find(s=>profile(c,s).Platform==='Linux')
-   const state=s=>s?A.health(c,s):'Not configured'
-   return panel('Windows event verification',table(['ID','Expected event','Input','Test result'],samples.map(([id,name])=>[id,name,state(win),state(win)==='Reporting'&&id!=='4688'?'Sample observed':'Verify collection'])))+
-   panel('Linux audit pipeline',table(['Stage','State','Review'],[['Audit service',state(linux),'Confirm audit policy'],['Forwarding',state(linux),'Check receipt at the relay'],['Parser',linux?esc(profile(c,linux).Format):'Missing','Verify field mapping']]))+
-   panel('DSM and parser coverage',table(['Technology','Format','Feed','Verification'],c.sources.map(s=>[esc(A.title(profile(c,s))),esc(profile(c,s).Format),btn(esc(s.name),()=>troubleshoot(c,s),'link'),a.rules.some(x=>x.s===s&&x.state==='Covered')?'Sample validated':'Review parser'])))+recommendations(c)
- }
+ if(view==='engine')return engineBody(c)
+ if(view==='telemetry')return telemetryChecks(c)
  if(view==='readiness')return panel('Use case effectiveness',table(['Category','Rules'],levels.slice(0,4).map(k=>[k,a.count(k)])))+
-   panel('Critical blind spots',table(['Detection','Required input','Action'],a.rules.filter(x=>x.state==='Blind').map(x=>[btn(esc(x.r.name),()=>ruleDetail(c,x.r),'link'),esc(x.s.name),x.r.enabled?'Restore telemetry':'Review disabled state'])))+
-   panel('Telemetry dependencies',table(['Source','Delivery','Dependent rules'],c.sources.map(s=>[btn(esc(s.name),()=>sourceDetail(c,s),'link'),pill(A.health(c,s)),'<div class="tools">'+a.rules.filter(x=>x.s===s).map(x=>btn(esc(x.r.name),()=>ruleDetail(c,x.r),'link')).join('')+'</div>'])))
+   panel('Rules with a missing input',table(['Detection','State','What is missing','Action'],a.rules.filter(x=>['Blind','Partial'].includes(x.state)).map(x=>[btn(esc(x.r.name),()=>ruleDetail(c,x.r),'link'),pill(x.state),esc(!x.r.enabled?'The rule is switched off':x.state==='Partial'?gapOf(c,x.r):x.s.name+' · '+x.health),!x.r.enabled?'Enable the rule or retire it':x.state==='Partial'?'Add the missing input':'Restore the log source'])))+
+   panel('Log sources and the rules that need them',table(['Source','Delivery','Dependent rules'],c.sources.map(s=>[btn(esc(s.name),()=>sourceDetail(c,s),'link'),pill(A.health(c,s)),'<div class="tools">'+a.rules.filter(x=>x.s===s).map(x=>btn(esc(x.r.name),()=>ruleDetail(c,x.r),'link')).join('')+'</div>'])))
  const metrics=a.rules.map(x=>{
    const linked=a.rules.filter(y=>y.s===x.s)
    const i=linked.indexOf(x)

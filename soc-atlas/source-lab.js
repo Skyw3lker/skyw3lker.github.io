@@ -63,6 +63,6 @@ function assetPage(c){
     })))+
     grid('Asset reconciliation',['Asset','Feed','Declared','Observation'],c.assets.map(a=>{
       const s=c.sources.find(x=>x.id===a.source),state=A.seen(c,a)?'Reporting':'Silent'
-      return {state,text:a.name+' '+s.name,cells:[a.name,btn(esc(s.name),()=>sourceDetail(c,s),'link'),a.expected?'Yes':'No',pill(state)]}
+      return {state,text:a.name+' '+s.name,cells:[esc(a.name),btn(esc(s.name),()=>sourceDetail(c,s),'link'),a.expected?'Yes':'No',pill(state)]}
     }))
 }

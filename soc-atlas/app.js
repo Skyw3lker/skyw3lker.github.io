@@ -6,7 +6,12 @@ const active=()=>data.clients.filter(x=>!A.archived(x))
 const stats=list=>A.stats(list,data.now)
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const pct=(x,y)=>y?Math.round(x/y*100)+'%':'—'
+const percent=n=>n===null?'—':n+'%'
 const paths={
+ scorecard:'M4 18a9 9 0 1 1 16 0M12 14l4-5',sync:'M20 11a8 8 0 0 0-14-4L3 10M3 5v5h5M4 13a8 8 0 0 0 14 4l3-3M21 19v-5h-5',
+ telemetry:'M4 14a9 9 0 0 1 16 0M8 14a4.5 4.5 0 0 1 8 0M12 14v7',readiness:'M9 3h6v3H9zM9 5H5v16h14V5h-4M9 13l2 2 4-4',
+ engine:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
+ ops:'M20 7H6l3-3M4 17h14l-3 3',compliance:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8.5 12l2.5 2.5 4.5-5',
  platforms:'M2 6l10-4 10 4-10 4z M2 12l10 4 10-4M2 18l10 4 10-4',
  status:'M2 12h5l3-8 4 16 3-8h5',inventory:'M3 4h18v13H3z M12 17v4M8 21h8',integrations:'M3 4h7v7H3z M14 13h7v7h-7z M7 11v6h7',framework:'M3 3h18v18H3zM7 8h10M7 12h7M7 16h9',library:'M5 2h10l4 4v16H5zM9 10h6m-6 4h6m-6 4h4',
  master:'M3 3h18v12H3z M8 21h8M12 15v6M7 11V8m5 3V6m5 5V9',
@@ -31,7 +36,12 @@ const link=(label,v,c)=>btn(label,()=>go(v,c),'link')
 const options=(arr,val)=>arr.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')
 const select=(name,arr,val,label=name)=>`<label>${label}<select name="${name}">${options(arr,val)}</select></label>`
 const input=(name,val='',label=name,required=false)=>`<label>${label}<input name="${name}" value="${esc(val)}" maxlength="64" ${required?'required pattern=".*\\S.*"':''}></label>`
-const pill=x=>`<span class="pill ${['Reporting','Validated','Approved','Resolved','Live','Met','Online','Enabled','Healthy','Complete'].includes(x)?'green':['Disconnected','Critical','Stale','Missed','Offline','Unsupported','Insufficient information','Overdue'].includes(x)?'red':['High','Review','Pending','Pending confirmation','Partially validated','Escalated','Disabled','At risk','Onboarding'].includes(x)?'amber':'blue'}">${esc(x)}</span>`
+const colors={
+ green:['Reporting','Validated','Approved','Resolved','Live','Met','Online','Enabled','Healthy','Complete','On track','OK','Covered','Strong','Easy','Arrives','Found','Tested','Works','Parsed','Passed','Matched','Low complexity'],
+ red:['Disconnected','Critical','Stale','Missed','Offline','Unsupported','Insufficient information','Overdue','Failed','Blind','Gap','Missing','Empty','Not parsed','No input','Not yet covered','Not transferable','High risk','High complexity','Dead','Broken'],
+ amber:['High','Review','Pending','Pending confirmation','Partially validated','Escalated','Disabled','At risk','Onboarding','Partial','Incomplete','Trickle','Complex','Needs attention','Limited','Outdated','Waits for input','Switched off','Planned','Medium complexity','Degraded','Unprofiled']
+}
+const pill=x=>`<span class="pill ${Object.keys(colors).find(k=>colors[k].includes(x))||'blue'}">${esc(x)}</span>`
 const bar=(x,y)=>`<div class="bar"><i style="width:${y?pct(x,y):'0'}"></i></div>`
 const panel=(title,body,tools='')=>`<section><div class="row cap"><h2>${title}</h2>${tools}</div>${body}</section>`
 const heading=(h,p,tools='')=>`<div class="row lead"><div><h1>${h}</h1><p>${p}</p></div><div class="tools">${tools}</div></div>`
@@ -67,15 +77,29 @@ function toast(msg){
 }
 function change(c,text,v=view){
   if(text)A.record(c,data.now,text)
-  data.now++
+  advance(1)
+  c.build++;c.built=data.now
   go(v,c)
   toast(text||'Exercise updated')
 }
+// Every page has its own address: #overview, #mitre/2 for a page of customer 2, #portal/2/mitre in the customer portal.
+const globals=['platforms','master','overview','customers','reports','design','cases']
+const address=()=>portal?'#portal/'+cid+'/'+view:'#'+view+(globals.includes(view)?'':'/'+cid)
 function go(v,c){
   if(portal&&c&&c!==client())return
-  modal.close();modal.replaceChildren();submit=null;filter={};view=v;if(c)cid=c.id
-  history.replaceState(null,'',location.pathname+location.search+(portal?'':'#'+v))
-  render();$('main').focus();window.scrollTo(0,0)
+  view=v;if(c)cid=c.id
+  if(location.hash!==address())history.pushState(null,'',address())
+  openPage()
+}
+function openPage(focus=true){
+  modal.close();modal.replaceChildren();submit=null;filter={}
+  render();if(focus)$('main').focus()
+  window.scrollTo(0,0)
+}
+const plannedPages={
+  cases:'The incident queue is on the roadmap of SOC Atlas. This page shows the intended workflow with invented incidents.',
+  scope:'Guided onboarding with scope validation is on the roadmap of SOC Atlas. This page shows the intended workflow with invented profiles.',
+  service:'Service requests and the service lifecycle are on the roadmap of SOC Atlas. This page shows the intended workflow with invented records.'
 }
 function download(name,obj){
   const a=document.createElement('a')
@@ -84,29 +108,32 @@ function download(name,obj){
   toast('Synthetic report generated')
 }
 function render(){
-  actions=[]
+  if(!modal.open)actions=[] // an open dialog still needs its buttons
   gridRecords=[]
   data.clients.filter(x=>x.id<=A.base.length).forEach(seedRules)
-  const c=client(),titles=portal?{overview:'Security overview',platforms:'SIEM coverage',scope:'Onboarding',sources:'Connections',assets:'Coverage',mitre:'MITRE coverage',cases:'Incidents',service:'Service requests',reports:'My reports',library:'Report library'}:
-    {overview:'Executive overview',master:'MSSP master view',platforms:'SIEM operations',customers:'Customers',cases:'Incident queue',scope:'Scope validation',status:'System status',inventory:'Assets',sources:'Log sources',integrations:'Integrations',assets:'Coverage',mitre:'MITRE coverage',framework:'Use cases',engineering:'Detection engineering',service:'Service delivery',reports:'Analytics',library:'Report library',design:'Architecture'}
-  const sub={rules:'Rule health',ops:'Rule operations',noise:'Noise',engine:'Engine health',telemetry:'Telemetry coverage',readiness:'Readiness'}
-  const tab=!portal&&Object.hasOwn(sub,view)
-  if(!Object.hasOwn(titles,view)&&!tab)view='overview'
-  const global=!portal&&['platforms','master','overview','customers','reports','design','cases'].includes(view)
-  const pages={platforms:platformPage,master:()=>masterPage()+benchmarks(),mitre:()=>matrixPage(c)+assuranceSummary(c),engineering:engineeringPage,overview:()=>overviewPage(c)+(portal?posture(c):''),customers:customerPage,cases:incidentPage,scope:scopePage,sources:()=>portal?sourcePage(c):inventoryPage(c,true),assets:assetPage,service:servicePage,reports:reportPage,design:architecture,framework:frameworkPage,inventory:inventoryPage,library:reportsLibrary,status:connectivity,integrations:connectivity}
-  const body=tab?(view==='ops'?heading('Rule operations',esc(c.name)+' · Compare synthetic assessments')+tabs(c)+comparison(c):engineeringPage(c)+diagnostics(c)):pages[view](c)
-  const page=tab?'engineering':view
+  const c=client(),titles=portal?{overview:'Security overview',platforms:'SIEM coverage',scope:'Onboarding',sources:'Connections',assets:'Coverage',mitre:'MITRE coverage',compliance:'Compliance',cases:'Incidents',service:'Service requests',reports:'My reports',library:'Report library'}:
+    {overview:'Executive overview',master:'MSSP master view',platforms:'SIEM operations',customers:'Customers',cases:'Incident queue',
+     scorecard:'Scorecard',status:'System status',inventory:'Assets',assets:'Coverage',sources:'Log sources',telemetry:'Telemetry coverage',framework:'Use cases',engineering:'Detection engineering',readiness:'Readiness',mitre:'MITRE coverage',engine:'Engine health',ops:'Rule operations',compliance:'Compliance',integrations:'Integrations',library:'Report library',
+     scope:'Scope validation',service:'Service delivery',reports:'Analytics',design:'Architecture'}
+  const groups=portal?{overview:'Customer portal'}:{overview:'MSSP operations',scorecard:'Customer workspace',scope:'Customer service',reports:'Insights'}
+  const deep=()=>engineeringPage(c)+diagnostics(c)
+  const pages={platforms:platformPage,master:()=>masterPage()+benchmarks(),mitre:()=>matrixPage(c)+assuranceSummary(c),engineering:engineeringPage,overview:overviewPage,customers:customerPage,cases:incidentPage,scope:scopePage,sources:()=>portal?sourcePage(c):inventoryPage(c,true),assets:assetPage,service:servicePage,reports:reportPage,design:architecture,framework:frameworkPage,inventory:inventoryPage,library:reportsLibrary,status:connectivity,integrations:connectivity,
+    scorecard:scorecardPage,compliance:compliancePage,rules:deep,noise:deep,telemetry:deep,readiness:deep,engine:deep,ops:rulesPage}
+  const page=!portal&&['rules','noise'].includes(view)?'engineering':view // two pages without an entry of their own in the menu
+  const known=Object.hasOwn(titles,page),global=!portal&&(globals.includes(view)||!known)
+  const body=known?pages[view](c):heading('Page not found','This address leads nowhere. A customer that was added during a visit is gone after a refresh.',btn('Open the overview',()=>go('overview'),'primary'))
+  const customerPageOpen=known&&!global&&!plannedPages[view]
   document.body.className=portal?'portal':''
   $('#root').innerHTML=`<aside><div class="logo"><svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="18" r="16"/><ellipse cx="18" cy="18" rx="7" ry="16" transform="rotate(33 18 18)"/><path d="M5 9Q10 23 31 27M4 24Q22 24 30 8"/></svg>SOC Atlas</div>
-    <nav>${Object.entries(titles).map(([k,t])=>(k==='overview'?'<b>'+(portal?'Customer portal':'MSSP operations')+'</b>':k==='scope'&&!portal?'<b>Customer workspace</b>':k==='reports'&&!portal?'<b>Insights</b>':'')+btn(t,()=>go(k),page===k?'chosen':'',k)).join('')}</nav>
-    <footer><strong>Interactive demo</strong><p>Fictional data only. Changes reset on refresh.</p>${portal?'':btn('Reset exercise',()=>show('Reset exercise?','Discard all edits for all demo customers.','Reset all',()=>{data=A.init();cid=1;daily=false;go('overview')}),'','reset')+'<a href="../">Back to portfolio ↗</a>'}</footer></aside>
-    <header>${btn('Menu',()=>document.body.classList.toggle('open'),'menu','menu')}<span class="crumb">${portal?'Customer portal':global?'Provider console':'Customer workspace'} ${icon('right')} <strong>${titles[page]}</strong></span>
+    <nav>${Object.entries(titles).map(([k,t])=>(groups[k]?'<b>'+groups[k]+'</b>':'')+btn(t+(plannedPages[k]?plan:''),()=>go(k),page===k?'chosen':'',k)).join('')}</nav>
+    <footer><strong>Interactive demo</strong><p>Fictional data only. Changes reset on refresh.</p>${portal?'':btn('Reset exercise',()=>show('Reset exercise?','Discard all edits for all demo customers.','Reset all',()=>{if(job)clearInterval(job.timer);job=null;$('#sync').className='';data=A.init();cid=1;daily=false;go('overview')}),'','reset')+'<a href="../">Back to portfolio ↗</a>'}</footer></aside>
+    <header>${btn('Menu',()=>document.body.classList.toggle('open'),'menu','menu')}<span class="crumb"><span>${portal?'Customer portal':global?'Provider console':'Customer workspace'} ${icon('right')}</span><strong>${titles[page]||'Page not found'}</strong></span>
     <div class="tools">${portal?'<strong>'+esc(c.name)+'</strong>':`<span class="workspaceHint">Workspace</span><select title="Switch customer workspace" id="tenant" aria-label="Workspace customer">${data.clients.map(x=>`<option data-name="${esc(x.name)}" value="${x.id}" ${c===x?'selected':''}>${esc(x.name)} · ${A.destinations(x).map(k=>platformInfo[k][0]).join(' + ')}</option>`).join('')}</select>`}
-    ${portal?'':btn('Master',()=>go('master'),view==='master'?'primary':'','master')}${btn(portal?'Exit preview':'Customer portal',()=>{portal=!portal;$('#toast').textContent='';go('overview')},'','assets')}</div></header>
+    ${portal?'':btn('Sync',()=>syncNow(global?active():[c].filter(x=>!A.archived(x))),'','sync')+btn('Master',()=>go('master'),view==='master'?'primary':'','master')}${btn(portal?'Exit preview':'Customer portal',()=>{portal=!portal;$('#toast').textContent='';go('overview')},'','assets')}<a class="cta" href="../#contact">Request a demo</a></div></header>
     <main id="main" tabindex="-1"><div class="row context"><b>${portal?'Customer preview · Fictional account':global?'All customers · Fictional accounts':esc(c.name)} · Simulation</b><span>${icon('time')} 14 May 2026 · ${A.stamp(data.now)} UTC</span><div class="tools">${btn('Spreadsheet',spreadsheet,'link','export')}${btn('Print view',()=>window.print(),'link')}</div></div>
-    ${!global&&A.archived(c)?'<p class="notice">Offboarded · Historical records only</p>':''}${body}</main>`
+    ${customerPageOpen?provenance(c):''}${plannedPages[view]?'<p class="notice"><strong>Planned.</strong> '+plannedPages[view]+'</p>':''}${!global&&A.archived(c)?'<p class="notice">Offboarded · Historical records only</p>':''}${body}</main>`
   if(!portal&&window.innerWidth<=560)for(const o of $('#tenant').options)o.textContent=o.dataset.name
-  document.title=titles[page]+' | SOC Atlas demo'
+  document.title=(titles[page]||'Page not found')+' | SOC Atlas demo'
   document.querySelectorAll('main th').forEach(th=>{
     th.tabIndex=0
     const paged=th.closest('section')?.querySelector('#query')
@@ -123,6 +150,7 @@ function render(){
   })
 }
 document.onclick=e=>{
+  if(e.target.matches('.skip')){e.preventDefault();return $('main').focus()}
   const b=e.target.closest('[data-act]')
   if(b)actions[b.dataset.act]?.()
   else document.body.classList.remove('open')
@@ -133,7 +161,7 @@ document.onkeydown=e=>{
 }
 document.onchange=e=>{
   const {id,value}=e.target
-  if(!portal&&id==='tenant')go(['platforms','master','overview','customers','reports','design','cases'].includes(view)?'service':view,data.clients.find(x=>x.id===+value))
+  if(!portal&&id==='tenant')go(globals.includes(view)?'scorecard':view,data.clients.find(x=>x.id===+value))
   if(id==='tactic'){filter.tactic=value;render();$('#tactic').focus()}
   if(['state','sort'].includes(id)){if(id==='sort')delete filter.column;filter[id]=value;filter.page=1;render();$('#'+id).focus()}
 }
@@ -146,11 +174,17 @@ document.oninput=e=>{
   const pos=e.target.selectionStart
   filter.q=e.target.value;filter.page=1;render();$('#query').focus();$('#query').setSelectionRange(pos,pos)
 }
-function deepLink(){
-  if(location.hash==='#main')return
-  const key=location.hash.slice(1)
-  if(key==='client'){portal=true;return go('overview')}
-  go(({portfolio:'master','portfolio-v2':'master',assurance:'mitre','internal-health':'engine','rule-health':'rules','rule-ops':'ops',usecases:'framework',logsources:'sources'})[key]||key||'overview')
+const aliases={'':'overview',home:'overview',main:'overview',portfolio:'master','portfolio-v2':'master',executive:'scorecard',assurance:'mitre','internal-health':'engine','rule-health':'rules','rule-ops':'ops',usecases:'framework',logsources:'sources'}
+// Opens the page that the address names: once on load, then with an event for Back, Forward and links.
+// The first page leaves the focus alone, so that the skip link stays the first stop of the Tab key.
+function deepLink(event){
+  let [name,id,inner]=location.hash.slice(1).split('/')
+  portal=['client','portal'].includes(name)
+  if(portal)name=inner||''
+  const c=id?data.clients.find(x=>x.id===+id):client()
+  view=c?aliases[name]??name:'unknown'
+  if(c)cid=c.id
+  openPage(!!event)
 }
 window.onhashchange=deepLink
 deepLink()

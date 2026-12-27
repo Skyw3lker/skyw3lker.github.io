@@ -54,10 +54,12 @@ const Atlas = (() => {
     ['Client 06','Manufacturing',24,0,0,0,'Onboarding']
   ]
   const stamp = n=>new Date(Date.UTC(2026,4,14,14,n)).toISOString().slice(11,16)
+  // Time of an event, with the day when it is not the day of the exercise.
+  const when = n=>(n<-14*60?new Date(Date.UTC(2026,4,14,14,n)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})+' ':'')+stamp(n)+' UTC'
   const archived=c=>c.stage==='Offboarded'
   const platforms=['IBM QRadar','Microsoft Sentinel','Elastic','Splunk ES']
   function customer(name,sector,id,destination='IBM QRadar'){
-    return {name,sector,id,destination,connectors:{[destination]:true},stage:'Onboarding',scope:[],sources:[],assets:[],tickets:[],requests:[],rules:[],audit:[],collectors:[{id:'Relay 01',up:true},{id:'Relay 02',up:true}],seq:1}
+    return {name,sector,id,destination,connectors:{[destination]:true},stage:'Onboarding',scope:[],sources:[],assets:[],tickets:[],requests:[],rules:[],audit:[],former:[],data:{},build:0,built:0,collectors:[{id:'Relay 01',up:true},{id:'Relay 02',up:true}],seq:1}
   }
   const record=(c,at,text)=>c.audit.unshift({at,text})
   function seed(){
@@ -114,6 +116,12 @@ const Atlas = (() => {
     const factor=daily?[147,162,110,98,178,151,166][h]:wave[h]
     return v+Math.round((110+c.id*37+s.id*22)*factor*(.65+((c.id*17+h*13+s.id*7)%11)/18))
   },0))
+  // Events of these feeds in the last 24, 72, 168 or 720 hours. 30 days repeat the known week.
+  function volume(c,hours,sources=c.sources){
+    const days=hours/24,week=history({...c,sources},true)
+    const parts=days===1?history({...c,sources}):Array.from({length:days},(_,i)=>week[6-i%7])
+    return parts.reduce((a,b)=>a+b,0)
+  }
   function stats(list,now){
     const scope=list.flatMap(c=>c.scope.filter(r=>!excluded(r)))
     const sources=list.flatMap(c=>c.sources.map(s=>health(c,s)))
@@ -171,8 +179,19 @@ const Atlas = (() => {
       s.seeded=s.state!=='Pending'
       if(!s.seeded)s.last=null
     }
+    for(const c of data.clients){
+      // Hosts that left the inventory. Their last events are older than a day, so only wider windows show them.
+      const fed=c.sources.filter(s=>s.seeded)
+      c.former=[30,47,66,98,141,260,420,610].filter((_,k)=>k!==c.id%3).map((h,k)=>({name:'Host-9'+c.id+k,source:fed[(k+c.id)%fed.length].id,last:-60*(h+c.id)}))
+      c.build=1
+      for(const k of destinations(c))c.data[k]=0
+      c.sync={state:'OK',at:0,kind:'Scheduled'}
+    }
+    const late=data.clients[3]
+    late.data['Microsoft Sentinel']=-60
+    late.sync={state:'Incomplete',at:0,kind:'Scheduled',error:'Microsoft Sentinel did not answer'}
     return data
   }
-  return {platforms,destinations,reroute,catalog,fields,preset,title,validate,ready,excluded,base,stamp,archived,customer,record,sla,missed,health,seen,history,stats,saveScope,candidate,init}
+  return {platforms,destinations,reroute,catalog,fields,preset,title,validate,ready,excluded,base,stamp,when,archived,customer,record,sla,missed,health,seen,history,volume,stats,saveScope,candidate,init}
 })()
 if(typeof module!=='undefined')module.exports=Atlas
