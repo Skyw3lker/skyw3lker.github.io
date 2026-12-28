@@ -28,6 +28,29 @@ function tabs(c){
  if(!pages[view])return ''
  return '<div class="tools">'+Object.entries(pages).map(([v,t])=>btn(t,()=>go(v,c),view===v?'primary':'')).join('')+'</div>'
 }
+// The rules to repair first, as in the product: rules that cannot fire, then the few behind most of the useless alarms,
+// then rules that match no event. How the alarms of the last 30 days were closed is invented.
+const loudest=['T1110','T1046','T1082','T1105','T1531','T1087'],closedAsUseless=[52,21,11,8,5,3]
+function fixFirst(c){
+ const on=assessment(c).rules.filter(x=>x.r.enabled),fed=on.filter(x=>x.health==='Reporting'),idle=on.filter(x=>x.health!=='Reporting'),rows=[]
+ const add=(x,problem,evidence,action)=>rows.push({r:x.r,problem,evidence,action}),waiting=x=>idle.filter(y=>y.s===x.s).length
+ idle.sort((x,y)=>waiting(y)-waiting(x)).forEach(x=>add(x,'Cannot fire',x.s.name+': '+x.health.toLowerCase(),'Restore the missing data, or switch the rule off.'))
+ const alarms=closedAsUseless.map((n,k)=>({x:fed.find(x=>x.r.tech===loudest[(k+c.id)%loudest.length]&&!x.r.quiet),useless:Math.round(n*(6+c.id)/10),real:2+(5*k+c.id)%4})).filter(y=>y.x)
+ const useless=alarms.reduce((n,y)=>n+y.useless,0),closed=alarms.reduce((n,y)=>n+y.useless+y.real,0)
+ let explained=0
+ for(const y of alarms){
+  if(explained>=.8*useless)break
+  explained+=y.useless
+  add(y.x,'Useless alarms',y.useless+' of '+(y.useless+y.real)+' closed alarms were false positives or non-issues ('+pct(y.useless,useless)+' of all such alarms)','Tune it: exclude the known-good cases, or raise the threshold.')
+ }
+ fed.filter(x=>x.r.quiet&&x.state==='Unproven').forEach(x=>add(x,'Silent','No event matched in 30 days, although the log source reports.','Send a test event. If the rule stays silent, repair it or switch it off.'))
+ return {rows,useless,closed,explained}
+}
+function fixPanel(c){
+ const {rows,useless,closed,explained}=fixFirst(c)
+ return panel('Fix first',rows.length?table(['#','Rule','Problem','Evidence','What to do'],rows.map((y,i)=>[i+1,btn(esc(y.r.name),()=>ruleDetail(c,y.r),'link'),pill(y.problem),esc(y.evidence),y.action])):empty(c.rules.length?'No rule needs a fix by these checks':'No rules yet'))+
+  (useless?'<p>'+useless+' of '+closed+' alarms closed in 30 days were false positives or non-issues. The rules listed as “Useless alarms” cause '+pct(explained,useless)+' of them.</p>':'')
+}
 function engineeringPage(c){
  const a=assessment(c),w=!A.archived(c)
  const title={engineering:'Detection engineering',rules:'Rule health',telemetry:'Telemetry coverage',noise:'Signal and noise',engine:'Engine health',readiness:'Detection readiness'}[view]
@@ -51,7 +74,7 @@ function engineeringPage(c){
   (noise?'<p>Review feeds above 25% of historical ingestion. High volume alone does not establish a false positive.</p>':'')
  }
  const health=view==='rules'
- return head+grid(health?'Detection evidence':'Mapped detections',['Rule','Technique','Feed','Configuration','Evidence','Next step'],a.rules.map(({r,s,state})=>{
+ return head+(health?fixPanel(c):'')+grid(health?'Detection evidence':'Mapped detections',['Rule','Technique','Feed','Configuration','Evidence','Next step'],a.rules.map(({r,s,state})=>{
    const label=btn(esc(r.name),()=>ruleDetail(c,r),'link')
    const next=!r.enabled?'Enable rule':state==='Blind'?'Restore feed':state==='Partial'?'Map fields':state==='Unproven'?'Validate':'Monitor'
    return {state,text:r.name+' '+r.tech+' '+s.name,cells:[label,btn(r.tech,()=>technique(c,r.tech),'link'),btn(esc(s.name),()=>sourceDetail(c,s),'link'),pill(r.enabled?'Enabled':'Disabled'),pill(state),next]}

@@ -38,8 +38,8 @@ const select=(name,arr,val,label=name)=>`<label>${label}<select name="${name}">$
 const input=(name,val='',label=name,required=false)=>`<label>${label}<input name="${name}" value="${esc(val)}" maxlength="64" ${required?'required pattern=".*\\S.*"':''}></label>`
 const colors={
  green:['Reporting','Validated','Approved','Resolved','Live','Met','Online','Enabled','Healthy','Complete','On track','OK','Covered','Strong','Easy','Arrives','Found','Tested','Works','Parsed','Passed','Matched','Low complexity'],
- red:['Disconnected','Critical','Stale','Missed','Offline','Unsupported','Insufficient information','Overdue','Failed','Blind','Gap','Missing','Empty','Not parsed','No input','Not yet covered','Not transferable','High risk','High complexity','Dead','Broken'],
- amber:['High','Review','Pending','Pending confirmation','Partially validated','Escalated','Disabled','At risk','Onboarding','Partial','Incomplete','Trickle','Complex','Needs attention','Limited','Outdated','Waits for input','Switched off','Planned','Medium complexity','Degraded','Unprofiled']
+ red:['Disconnected','Critical','Stale','Missed','Offline','Unsupported','Insufficient information','Overdue','Failed','Blind','Gap','Missing','Empty','Not parsed','No input','Not yet covered','Not transferable','Cannot fire','High risk','High complexity','Dead','Broken'],
+ amber:['High','Review','Pending','Pending confirmation','Partially validated','Escalated','Disabled','At risk','Onboarding','Partial','Incomplete','Trickle','Useless alarms','Complex','Needs attention','Limited','Outdated','Waits for input','Switched off','Planned','Medium complexity','Degraded','Unprofiled']
 }
 const pill=x=>`<span class="pill ${Object.keys(colors).find(k=>colors[k].includes(x))||'blue'}">${esc(x)}</span>`
 const bar=(x,y)=>`<div class="bar"><i style="width:${y?pct(x,y):'0'}"></i></div>`

@@ -40,9 +40,10 @@ const reports=[
    P('The sum of the collector peaks is '+(e.peaks[0]+e.peaks[1])+' events per second against a licence of '+licence+'. This is an upper bound, because the peaks may fall in different minutes. The '+e.held.toLocaleString('en-US')+' held-back events were counted.')
  },onlyQRadar],
  ['Telemetry','Telemetry coverage','Which events arrive and which are missing',c=>{
-  const win=windowsCoverage(c),m=stats([c])
+  const win=windowsCoverage(c),m=stats([c]),machines=windowsMachines(c)
   return P(m.reporting+' of '+m.sources+' log sources report.')+T(['Log source','State','Events in 24 h','Last event'],c.sources.map(s=>[s.name,A.health(c,s),A.volume(c,24,[s]).toLocaleString('en-US'),lastEvent(s)]))+H('Windows events')+
-   (win?P(win.present.length+' of '+win.rows.length+' key events arrive. Weighted by their use for detection this is '+win.score+' of 100.')+T(['ID','Event','Weight','Events in 24 h','State'],win.rows.map(x=>[x.id,x.name,x.weight,x.count.toLocaleString('en-US'),x.state])):P('No Windows log source has sent events yet, so these events are not measured.'))
+   (win?P(win.present.length+' of '+win.rows.length+' key events arrive. Weighted by their use for detection this is '+win.score+' of 100.')+T(['ID','Event','Weight','Events in 24 h','State'],win.rows.map(x=>[x.id,x.name,x.weight,x.count.toLocaleString('en-US'),x.state])):P('No Windows log source has sent events yet, so these events are not measured.'))+
+   (machines.rows.length?H('Windows log sources with missing events')+P(machines.rows.length+' of '+machines.checked+' Windows log sources do not send everything that rules need.')+T(['Log source','What is missing','What to do'],machines.rows):'')
  }],
  ['Telemetry','Log source assessment','Technology, path and dependent rules',c=>T(['Log source','Technology','Path','SIEM','State','Rules','Assets'],c.sources.map(s=>{const p=profile(c,s);return [s.name,A.title(p),p.Method+' '+p.Protocol+' '+p.Format,s.destination,A.health(c,s),c.rules.filter(r=>r.source===s.id).length,c.assets.filter(x=>x.source===s.id).length]}))+H('Findings')+findingTable(findings(c).filter(f=>f.theme==='Visibility'))],
  ['Detection','Detection coverage','ATT&CK coverage by tactic',c=>{
@@ -53,7 +54,8 @@ const reports=[
  }],
  ['Detection','Rule health','Rules that work and rules that cannot',c=>{
   const a=assessment(c),lists=[...new Set(c.rules.map(r=>needOf(r)[2]).filter(Boolean))]
-  return P('Rule health is '+score(a.ruleHealth)+'. It counts the rules that are switched on and receive their input.')+
+  return P(a.rules.filter(x=>x.r.enabled&&x.health==='Reporting').length+' of '+a.rules.length+' rules are switched on and receive their input.')+
+   H('Fix first')+T(['Rule','Problem','Evidence','What to do'],fixFirst(c).rows.map(y=>[y.r.name,y.problem,y.evidence,y.action]))+H('All rules')+
    T(['Rule','State','Log source','Missing input'],a.rules.map(x=>[x.r.name,x.state,x.s.name,!x.r.enabled?'Rule is switched off':x.health!=='Reporting'?'Log source '+x.health.toLowerCase():gapOf(c,x.r)||'—']))+
    H('Reference sets')+T(['Reference set','Entries','Rules that use it'],lists.map(k=>[k,setSize(c,k)||'Empty',c.rules.filter(r=>needOf(r)[2]===k).length]))
  }],

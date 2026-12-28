@@ -36,7 +36,8 @@ function seedRules(c){
  c.rules=patterns.filter(([,source])=>c.sources.some(s=>s.id===source)).map(([name,source,tech],i)=>{
    const enabled=c.rules[i]?.enabled??true
    const n=(i+3*c.id)%11
-   return {name,source,tech,enabled,proof:n===0?'Partial':n===1||i===5?'Unproven':'Covered',version:1}
+   const proof=n===0?'Partial':n===1||i===5?'Unproven':'Covered'
+   return {name,source,tech,enabled,proof,quiet:proof==='Unproven',version:1} // quiet: matched no event in 30 days
  })
 }
 function evaluateRule(c,r){
@@ -74,13 +75,13 @@ function assessment(c){
  const covered=count('Covered'),m=stats([c])
  const ratio=(x,y)=>y?Math.round(x*100/y):null
  const telemetry=ratio(m.reporting,m.sources),assurance=ratio(covered,rules.length),enabled=ratio(rules.filter(x=>x.r.enabled).length,rules.length)
- const readiness=ratio(m.approved,m.scope),ruleHealth=ratio(rules.filter(x=>x.r.enabled&&x.health==='Reporting').length,rules.length)
+ const readiness=ratio(m.approved,m.scope),able=ratio(rules.filter(x=>x.r.enabled&&x.health==='Reporting').length,rules.length)
  const mitre=rules.length?ratio(keyTechniques.filter(id=>mapped.get(id)?.state==='Covered').length,keyTechniques.length):null
  const breadth=rules.length?ratio(keyTechniques.filter(id=>mapped.has(id)).length,keyTechniques.length):null
  const engine=engineHealth(c)?.score??null
  // Levels from 0 to 4. Two domains need interviews, so the exercise leaves them unmeasured.
  const domains=[['Visibility',2.5,'High','Reporting feeds and observed assets',mean([telemetry,ratio(m.seen,m.assets)])],
-  ['Detection engineering',3,'High','Rules that can fire and priority techniques with a rule',mean([ruleHealth,breadth])],
+  ['Detection engineering',3,'High','Rules that can fire and priority techniques with a rule',mean([able,breadth])],
   ['Detection assurance',2.5,'Medium','Rules that passed their test',assurance],
   ['Triage and investigation',3,'Low','First response within target',ratio(m.met,m.due)],
   ['Response and automation',2.5,'—','Needs an interview',null],
@@ -88,12 +89,11 @@ function assessment(c){
   ['Continuous improvement',2.5,'—','Needs an interview',null]
  ].map(([name,goal,confidence,basis,n])=>({name,goal,confidence:n===null?'—':confidence,basis,level:n===null?null:Math.round(n/2.5)/10}))
  const level=mean(domains.map(d=>d.level)),maturity=level===null?null:Math.round(level*10)/10
- const parts=[['Detection assurance',28,assurance,'Medium','Rules that passed their test','engineering'],
-  ['Telemetry',20,telemetry,'High','Feeds that report','telemetry'],
-  ['MITRE coverage',16,mitre,'Medium','Covered techniques of '+keyTechniques.length+' priority techniques','mitre'],
-  ['Rule health',16,ruleHealth,'High','Rules that are switched on and receive their input','rules'],
-  ['Engine health',10,engine,'High','Seven checks of the SIEM itself','engine'],
-  ['Maturity',10,maturity===null?null:Math.round(maturity*25),'Low','Mean of the measured domains','scorecard']]
+ const parts=[['Detection assurance',33,assurance,'Medium','Rules that passed their test','engineering'],
+  ['Telemetry',24,telemetry,'High','Feeds that report','telemetry'],
+  ['MITRE coverage',19,mitre,'Medium','Covered techniques of '+keyTechniques.length+' priority techniques','mitre'],
+  ['Engine health',12,engine,'High','Seven checks of the SIEM itself','engine'],
+  ['Maturity',12,maturity===null?null:Math.round(maturity*25),'Low','Mean of the measured domains','scorecard']]
  // What was not measured leaves the calculation. It never counts as good or as zero.
  const known=parts.filter(p=>p[2]!==null),weight=known.reduce((n,p)=>n+p[1],0)
  const overall=weight?Math.round(known.reduce((n,p)=>n+p[1]*p[2],0)/weight):null
@@ -104,7 +104,7 @@ function assessment(c){
  if(count('Blind'))tasks.push(['Review blind detections',count('Blind'),'mitre'])
  if(rules.length>covered+count('Blind'))tasks.push(['Validate rule evidence',rules.length-covered-count('Blind'),'engineering'])
  if(!rules.length)tasks.push(['Map first use case',1,'engineering'])
- return {c,mapped,rules,count,covered,telemetry,assurance,enabled,readiness,ruleHealth,mitre,engine,domains,maturity,parts,overall,risk,tasks}
+ return {c,mapped,rules,count,covered,telemetry,assurance,enabled,readiness,mitre,engine,domains,maturity,parts,overall,risk,tasks}
 }
 function assessmentReport(c){
  const a=assessment(c)
@@ -124,9 +124,9 @@ function masterPage(){
  }
  return heading('MSSP master view','Assessment ranking · Active customers · Lowest score first',btn('Sync all customers',()=>syncNow(active()),'','sync')+btn('Scoring',scoring)+btn('Export portfolio',()=>download('master',{simulation:true,customers:active().map(assessmentReport)}),'primary','export'))+
  cards([['customers','Customers',rows.length,rows.filter(a=>a.overall!==null&&a.overall<75).length+' below 75',()=>go('customers')],['scorecard','Mean score',avg('overall'),'Out of 100 · target '+TARGET,scoring],['cases','Mean assurance',avg('assurance')+'%','Validated rules',scoring],['sources','Mean telemetry',avg('telemetry')+'%','Reporting feeds',scoring]])+
- panel('Customer ranking',table(['Customer','Score','Risk','Assurance','Telemetry','MITRE','Rule health','Engine','Maturity','Findings','Last sync'],rows.map(a=>{
+ panel('Customer ranking',table(['Customer','Score','Risk','Assurance','Telemetry','MITRE','Engine','Maturity','Findings','Last sync'],rows.map(a=>{
    const c=a.c
-   return [identity(c),link('<strong>'+(a.overall??'—')+'</strong>','scorecard',c)+bar(a.overall??0,100),pill(a.risk),link(percent(a.assurance),'engineering',c),link(percent(a.telemetry),'telemetry',c),link(percent(a.mitre),'mitre',c),link(percent(a.ruleHealth),'rules',c),link(percent(a.engine),'engine',c),link((a.maturity??'—')+' / 4','scorecard',c),link(findings(c).length,'library',c),pill(c.sync?.state||'No sync')]
+   return [identity(c),link('<strong>'+(a.overall??'—')+'</strong>','scorecard',c)+bar(a.overall??0,100),pill(a.risk),link(percent(a.assurance),'engineering',c),link(percent(a.telemetry),'telemetry',c),link(percent(a.mitre),'mitre',c),link(percent(a.engine),'engine',c),link((a.maturity??'—')+' / 4','scorecard',c),link(findings(c).length,'library',c),pill(c.sync?.state||'No sync')]
  })),link('Manage customers →','customers'))+
  grid('Recommended engagements',['Customer','Next action','Items','Account risk','Workspace'],tasks)
 }

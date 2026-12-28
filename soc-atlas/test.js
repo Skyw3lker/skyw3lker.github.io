@@ -34,8 +34,15 @@ function checks(){
  same([data.clients.length,all.seen,all.assets,all.open,all.met,all.due],[6,181,203,9,23,28],'overview')
  assert.equal(data.clients.reduce((n,x)=>n+volumeAll(x),0),1831525,'events in 24 h')
  same([c.assets.length,c.sources.length,c.rules.length,lost.assets.length,lost.rules.length],[45,6,22,18,6],'size of Client 02 and impact of the outage')
- const steps=[],step=()=>steps.push([assessment(c).overall,assessment(c).count('Covered'),stats([c]).seen].join(' '))
+ const problems=()=>fixFirst(c).rows.map(x=>x.problem),count=k=>problems().filter(x=>x===k).length
+ for(const x of data.clients){
+  const f=fixFirst(x),loud=f.rows.filter(y=>y.problem==='Useless alarms').map(y=>parseInt(y.evidence))
+  assert.equal(new Set(f.rows.map(y=>y.r)).size,f.rows.length,'each rule is listed once')
+  assert(f.explained>=.8*f.useless&&f.explained-loud.at(-1)<.8*f.useless,'the list of useless alarms ends at 80%')
+ }
+ const healthy=count('Cannot fire'),steps=[],step=()=>steps.push([assessment(c).overall,assessment(c).count('Covered'),stats([c]).seen].join(' '))
  step();c.connectors['Microsoft Sentinel']=false
+ assert.equal(count('Cannot fire')-healthy,4,'four of the six rules behind Sentinel are switched on')
  step();assert(A.reroute(c,s,'Elastic',data.now));assert.equal(A.health(c,s),'Pending')
  same([c.rules.filter(r=>r.source===s.id).length,c.assets.filter(x=>x.source===s.id).length],[5,9],'moved feed')
  step();s.state='Reporting';s.last=1
@@ -43,9 +50,9 @@ function checks(){
  step()
  const a=assessment(c),retest=c.rules.filter(r=>r.enabled&&r.source===s.id)
  same([...['Covered','Partial','Unproven','Blind'].map(a.count),a.assurance,retest.length],[12,2,5,3,55,3],'result of the case study')
- same([TARGET,...a.parts.map(p=>p[1])],[85,28,20,16,16,10,10],'target and weights')
+ same([TARGET,...a.parts.map(p=>p[1])],[85,33,24,19,12,12],'target and weights')
  for(const r of retest){r.proof='Covered';r.version=s.revision}
- step();same(steps,['74 15 45','55 11 27','55 11 27','61 11 36','69 12 45','74 15 45'],'score, covered techniques and assets seen at each step of the PDF')
+ step();same(steps,['72 15 45','52 11 27','52 11 27','57 11 36','65 12 45','72 15 45'],'score, covered techniques and assets seen at each step of the PDF')
  assert.equal(c.tickets.find(t=>t.id===1201).origin,'Microsoft Sentinel','history stays with the first SIEM')
  console.log('ok · '+pages+' pages · case study numbers match')
 }

@@ -51,15 +51,22 @@ function windowsCoverage(c){
  const sum=list=>list.reduce((n,x)=>n+x.weight,0),present=rows.filter(x=>x.count)
  return {s,rows,present,missing:rows.filter(x=>!x.count),score:Math.round(100*sum(present)/sum(rows))}
 }
+// Invented Windows machines with gaps. The product counts the events of each machine and reads the text of its process start events.
+const machineGaps=[['APP','no process start (4688) events','Switch on “Audit Process Creation” on this machine.'],
+ ['HR','no logon (4624), special privileges (4672), process start (4688) events','Collect the Security log. Only other logs of this machine arrive.'],
+ ['FILE','command line always empty on process start (4688)','Switch on “Include command line in process creation events”.'],
+ ['WEB','command line is in the text of process start (4688), but the SIEM reads it in only 4%','Correct the field mapping for the command line.']]
+const windowsMachines=c=>({checked:Math.round(c.assets.length*.6),rows:windowsState(c,4688)==='Arrives'?machineGaps.filter((_,k)=>(k+c.id)%3).map(([role,gap,fix])=>['WIN-'+role+'-0'+(1+c.id),gap,fix]):[]})
 const windowsState=(c,id)=>windowsCoverage(c)?.rows.find(x=>x.id===id).state||'Not measured'
 function telemetryChecks(c){
  const a=assessment(c),win=windowsCoverage(c),linux=c.sources.find(s=>profile(c,s).Platform==='Linux')
  const state=id=>win?.rows.find(x=>x.id===id).state||'Not measured',ask='Verification required'
  const collector=c.destination==='IBM QRadar'?'WinCollect alone (port 514) or managed by the console (port 8413)':'One managed agent policy for all Windows hosts'
- const quiet=win&&A.health(c,win.s)!=='Reporting'
+ const quiet=win&&A.health(c,win.s)!=='Reporting',machines=windowsMachines(c)
  return (quiet?`<p class="notice"><strong>${esc(win.s.name)} · ${A.health(c,win.s)}.</strong> Last event: ${lastEvent(win.s)}. The table counts what arrived in the last 24 hours.</p>`:'')+
   (win?panel('Windows event IDs · '+win.present.length+' of '+win.rows.length+' arrive',table(['ID','Event','Weight','Events in 24 h','State','Rules that need it'],win.rows.map(x=>[x.id,x.name,x.weight,x.count.toLocaleString('en-US'),pill(x.state)+(x.rare?'<small>Rare in normal operation</small>':''),x.rules.map(r=>btn(esc(r.name),()=>ruleDetail(c,r),'link')).join('')||'—'])),'<b>Weighted '+win.score+'%</b>')
   :`<section class="notice"><strong>Windows event IDs · not measured</strong><p>No Windows feed has sent events yet.</p></section>`)+
+ (machines.rows.length?panel('Windows log sources with missing events · '+machines.rows.length+' of '+machines.checked,table(['Log source','What is missing','What to do'],machines.rows)):'')+
  panel('Windows collection checks',table(['Check','Expected','Result','Basis'],[
   ['Agent mode and port',collector,ask,'Set on the agent. The events do not show it.'],
   ['Log source type','Microsoft Windows Security Event Log',win?'Found':'Missing','Log source inventory'],
