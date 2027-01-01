@@ -25,7 +25,7 @@ const dubai = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-dig
 const tick = () => { $('#dubai').textContent = dubai.format() }
 tick()
 setInterval(tick, 5000)
-document.addEventListener('log', () => { $('#count').textContent = log.sent + ' events' })
+document.addEventListener('log', () => { $('#total').textContent = log.sent })
 
 const system = matchMedia('(prefers-color-scheme: dark)')
 const night = () => root.dataset.shift ? root.dataset.shift === 'night' : system.matches
@@ -72,8 +72,10 @@ const jobs = roles.map((role, i) => {
   const level = chapters.findIndex(chapter => chapter.contains(role)), { short, place } = role.dataset
   return put(h('button', { type: 'button', className: i && !chapters[level].contains(roles[i - 1]) ? 'bend' : '', title: $('h4', role).textContent,
     onclick: () => {
+      const earlier = role.closest('details')
+      if (earlier) earlier.open = true
       role.scrollIntoView({ block: 'center' })
-      role.animate(['8c', '00'].map(alpha => ({ background: '#ffc21f' + alpha, boxShadow: '0 0 0 12px #ffc21f' + alpha })), { duration: 3000, easing: 'ease-in' })
+      if (!still.matches) role.animate(['8c', '00'].map(alpha => ({ background: '#ffc21f' + alpha, boxShadow: '0 0 0 12px #ffc21f' + alpha })), { duration: 3000, easing: 'ease-in' })
     } }, h('b', { textContent: short }), ' ' + place), from[i], level, from[i + 1])
 })
 $('#career path').setAttribute('d', line + 'H' + across(today))
@@ -94,10 +96,11 @@ document.addEventListener('log', () => {
 const sections = $$('main > section')
 const nameOf = Object.fromEntries(sections.map(s => [s.id, s.dataset.name]))
 let current = 'top', settle
+const navGroup = { cases: 'projects', leadership: 'experience', lab: 'notes', practice: 'notes', visit: 'notes' }
 function look() {
   const now = sections.findLast(s => s.getBoundingClientRect().top <= innerHeight * .45)?.id ?? 'top'
   for (const link of $$('a', nav)) {
-    if (link.hash === '#' + now || (link.hash === '#projects' && ['lab', 'cases'].includes(now))) link.setAttribute('aria-current', 'true')
+    if (link.hash === '#' + (navGroup[now] || now)) link.setAttribute('aria-current', 'true')
     else link.removeAttribute('aria-current')
   }
   clearTimeout(settle)
