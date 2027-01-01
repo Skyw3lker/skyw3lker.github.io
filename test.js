@@ -50,6 +50,17 @@ for (const { code } of Object.values(LANGUAGES)) {
 // Every local link, script and picture of the page exists, and every #link has its target.
 const page = readFileSync(new URL('index.html', import.meta.url), 'utf8')
 const ids = new Set([...page.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]))
+// Keep fragment navigation in place and preserve the current workspace for outbound links.
+for (const path of ['index.html', 'soc-atlas/index.html', 'soc-atlas/app.js', 'soc-atlas/assurance.js']) {
+  const source = readFileSync(new URL(path, import.meta.url), 'utf8')
+  for (const [tag, href] of source.matchAll(/<a\s[^>]*?href="([^"]+)"[^>]*>/g)) {
+    if (href.startsWith('#')) assert(!tag.includes('target='), tag)
+    else if (!href.startsWith('mailto:')) {
+      assert(tag.includes('target="_blank"'), tag)
+      assert(/rel="[^"]*\bnoopener\b/.test(tag), tag)
+    }
+  }
+}
 for (const [, link] of page.matchAll(/\s(?:href|src|data-src)="([^"]+)"/g)) {
   if (/^(https?:|mailto:|data:)/.test(link)) continue
   const [file, hash] = link.split('?')[0].split('#')

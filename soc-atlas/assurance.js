@@ -167,5 +167,5 @@ function matrixPage(c){
  `<div class="tools filters"><input id="techSearch" aria-label="Find technique" placeholder="Technique name or ID…" value="${esc(q)}"><select id="tactic" aria-label="Tactic"><option value="">All tactics</option>${options(enterprise.map(t=>t[1]),tactic)}</select>${btn('Clear filters',()=>{filter={};render()})}<small>${visible} placements · Repeated techniques count once</small></div>`+
  (visible?'<div class="matrix" tabindex="0" aria-label="Scrollable tactic matrix">'+cols+'</div>':empty('No techniques match these filters')),
  btn('Evidence key',()=>show('Coverage evidence',facts(levels.map((k,i)=>[k,explanations[i]])))))+
- '<small>MITRE ATT&CK® is a registered trademark of The MITRE Corporation. <a href="enterprise.js">Index and license</a> · Illustrative mappings only. Covered does not imply complete detection of a technique.</small>'
+ '<small>MITRE ATT&CK® is a registered trademark of The MITRE Corporation. <a href="enterprise.js" target="_blank" rel="noopener noreferrer">Index and license</a> · Illustrative mappings only. Covered does not imply complete detection of a technique.</small>'
 }
