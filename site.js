@@ -45,8 +45,45 @@ async function copy(button, text) {
   setTimeout(() => { button.textContent = label }, 1600)
 }
 $('#copy-mail').onclick = e => copy(e.currentTarget, 'm.ahmad.dfir@gmail.com')
+// The four panels remain readable in sequence without JavaScript.
+function setupOnboarding() {
+  const list = $('.stages')
+  const tabs = $$('button', list)
+  const panels = $$('.pipeline .stage')
+  function activate(index) {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index))
+      tab.tabIndex = i === index ? 0 : -1
+      panels[i].hidden = i !== index
+    })
+  }
+  list.setAttribute('role', 'tablist')
+  list.setAttribute('aria-label', 'Log onboarding stages')
+  tabs.forEach((tab, i) => {
+    const panel = panels[i]
+    tab.id = 'tab-' + panel.id
+    tab.setAttribute('role', 'tab')
+    tab.setAttribute('aria-controls', panel.id)
+    panel.setAttribute('role', 'tabpanel')
+    panel.setAttribute('aria-labelledby', tab.id)
+    panel.tabIndex = 0
+    tab.onclick = () => activate(i)
+    tab.onkeydown = event => {
+      const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[event.key]
+      if (typeof next !== 'number') return
+      event.preventDefault()
+      const index = (next + tabs.length) % tabs.length
+      activate(index)
+      tabs[index].focus()
+    }
+  })
+  activate(0)
+  list.hidden = false
+}
+setupOnboarding()
 const items = $$('#checklist label')
 $('#checklist').oninput = () => { $('#ticked').textContent = $$('#checklist :checked').length + ' of ' + items.length }
+$('#checklist').oninput()
 $('#copy-list').onclick = e => copy(e.currentTarget, '## ' + $('#checklist h3').textContent + '\n\n' +
   items.map(label => `- [${$('input', label).checked ? 'x' : ' '}] ${label.textContent.trim()}`).join('\n') + '\n')
 

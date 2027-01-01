@@ -446,11 +446,42 @@ summary i{font-size:0}
 .under b{color:var(--ink)}
 #experience,#cases,#expertise,#practice{padding-bottom:0}
 #cases .wrap,#lab .wrap{border-top:1px solid var(--line);padding-top:clamp(36px,5vw,72px)}
-.pipeline{margin:0 0 36px}
-.pipeline figcaption{font:600 19px/1.3 var(--din);margin-bottom:18px}
-.pipeline ol{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.pipeline li{border-top:4px solid var(--wire);padding-top:12px;color:var(--soft);font-size:15px}
-.pipeline b{display:block;color:var(--ink)}
+.intro-links{display:flex;gap:12px;align-items:stretch}
+.intro-links .btn{padding-inline:15px}
+.cv-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;gap:10px;max-width:360px}
+.cv-options a{display:grid;grid-template-columns:1fr auto;align-content:center;column-gap:6px;padding:9px 12px;border:1px solid var(--soft);border-radius:4px;text-decoration:none;font:600 16px/1.2 var(--din)}
+.cv-options a:after{content:"↗";grid-column:2;grid-row:1;align-self:center}
+.cv-options small{grid-column:1/-1;margin-top:4px;color:var(--soft);font:400 12px/1.2 var(--mono)}
+.cv-options a:hover{border-color:var(--ink);background:var(--panel)}
+#contact .cv-options{flex:0 1 350px}
+.pipeline{margin:0 0 40px}
+.pipeline>p{max-width:75ch;color:var(--soft);margin:12px 0 24px}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stages button{border:0;border-top:4px solid var(--wire);padding:16px;background:none;text-align:left;font:600 19px/1.25 var(--din)}
+.stages small{display:block;color:var(--soft);font:500 15px/1.4 Manrope,sans-serif;margin-top:4px}
+.stages button[aria-selected=true],.stage{background:var(--panel)}
+.stages button[aria-selected=true]{box-shadow:inset 0 2px var(--wire)}
+.stages button:hover,.stages button[aria-selected=true]{text-decoration:underline;text-underline-offset:4px}
+.stages button:focus-visible{z-index:1}
+.stage{padding:clamp(18px,2.6vw,32px);border-radius:0 0 5px 5px}
+.stage h4{font-size:clamp(22px,2vw,28px);margin-bottom:18px}
+.stage dl{display:grid;grid-template-columns:1fr 1fr;gap:18px clamp(28px,5vw,72px)}
+.stage dt{font:600 18px/1.3 var(--din);margin-bottom:5px}
+.stage dd,.stage p{font-size:16px;color:var(--soft);line-height:1.55}
+.stage p{margin:22px 0 0;border-left:4px solid var(--wire);padding-left:15px}
+.stage b{color:var(--ink);margin-right:6px}
+.check-link{display:inline-block;padding:14px 0;font:600 16px/1.3 var(--din)}
+@media(min-width:941px) and (max-width:1170px),(max-width:540px){
+  .intro-links{flex-direction:column;gap:10px}
+  .cv-options{max-width:none}
+  #contact .cv-options{flex:1 0 100%}
+}
+@media(max-width:800px){
+  .stage dl{grid-template-columns:1fr}
+  .stages button{font-size:16px;padding:12px 8px}
+  .stages small{font-size:13px}
+}
+@media print{.stages{display:none}.stage[hidden]{display:block!important}}
 #leadership{background:var(--panel);margin-top:clamp(38px,5vw,72px)}
 #leadership .split{margin-bottom:0;grid-template-columns:4fr 7fr}
 .ownership dt{font:600 22px/1.3 var(--din);margin-bottom:6px}
@@ -469,7 +500,7 @@ summary i{font-size:0}
   .journey{margin-bottom:24px}
   .chapters>li{padding:18px 0 24px}
   .chapters ol{gap:18px}
-  .pipeline ol{grid-template-columns:1fr 1fr;gap:18px 10px}
+  .stages{grid-template-columns:1fr 1fr}
   .rack dd p{display:none}
 }
 @media(max-width:560px){
@@ -484,7 +515,7 @@ summary i{font-size:0}
   .snapshot dt,.prompt{font-size:12px}
   .capabilities{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px}
   .capabilities li:last-child{grid-column:1/-1}
-  .pipeline li{font-size:14px}
+  .cv-options a{padding:10px;font-size:15px}
   .chapters{padding-left:26px}
   .chapters:before,.chapters:after{transform:scaleX(.6);transform-origin:left}
   .certs{gap:20px 12px;font-size:14px}
@@ -499,7 +530,7 @@ summary i{font-size:0}
   .brand svg{width:28px}
   .shortcuts>a:not(.btn){font-size:14px}
   .opening .btn,#projects .btn{font-size:14px;padding-inline:6px}
-  .pipeline li{font-size:13px}
+  .cv-options a{padding:8px 6px;font-size:14px}
 }
 @media(scripting:none),print{.prompt{display:none}}
 /* Browsers from before 2024 don't know light-dark(). They get the day colors. */

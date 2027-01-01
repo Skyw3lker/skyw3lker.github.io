@@ -29,8 +29,8 @@
 }
 </script>
 <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
-<script type="module" src="site.js?v=4"></script>
+<link rel="stylesheet" href="style.css?v=5">
+<script type="module" src="site.js?v=5"></script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap bar">
@@ -49,7 +49,12 @@
 <h1><span>When an alert</span> <span>doesn’t fire,</span> <span>I find out why.</span></h1></div>
 <div>
 <p>I’m Mamdouh Ahmad. I lead incident response with customers and mentor SOC analysts. My work spans <a href="#dfir">digital forensics and incident response (DFIR)</a>, log pipelines and detection engineering in IBM QRadar and Microsoft Sentinel.</p>
-<div class="actions"><a class="btn solid" href="#projects">Explore SOC Atlas</a><a class="btn" href="Mamdouh-Ahmad-CV.pdf" target="_blank" rel="noopener noreferrer">View CV (PDF)</a></div>
+<div class="intro-links"><a class="btn solid" href="#projects">Explore SOC Atlas</a>
+<div class="cv-options" role="group" aria-label="Choose a CV">
+<a href="Mamdouh-Ahmad-CV.pdf" target="_blank" rel="noopener noreferrer">Recruiter CV<small>2 pages · PDF</small><span class="sr">Opens in a new tab</span></a>
+<a href="Mamdouh-Ahmad-Technical-CV.pdf" target="_blank" rel="noopener noreferrer">Technical CV<small>3 pages · PDF</small><span class="sr">Opens in a new tab</span></a>
+</div>
+</div>
 <div class="actions shortcuts"><a href="#experience">View experience</a><a href="https://www.linkedin.com/in/skyw3lker/" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="https://github.com/Skyw3lker" target="_blank" rel="noopener noreferrer">GitHub</a></div>
 </div>
 </div>
@@ -159,8 +164,49 @@
 <section id="cases" data-name="Field work">
 <div class="wrap">
 <div class="head"><h2>Selected engineering work</h2><p>These examples come from my work in enterprise and managed SOCs. I’ve recreated the events and exercises with synthetic data to protect customer confidentiality.</p></div>
-<figure class="pipeline"><figcaption>How I bring a new log source into a SOC</figcaption>
-<ol><li class="delivery"><b>Source → collector</b>Confirm delivery</li><li class="time"><b>Collector → SIEM</b>Measure delay</li><li class="fields"><b>Parser → rule</b>Verify field values</li><li class="rule"><b>Rule → analyst</b>Test the alert</li></ol></figure>
+<div class="pipeline" id="onboarding">
+<h3>How I bring a new log source into a SOC</h3>
+<p>For a sign-in rule, I need to know who tried to sign in, from where, when and whether it worked. Follow a synthetic example through the four checks I run before handover.</p>
+<div class="stages" hidden>
+<button type="button" class="delivery">Source → collector<small>Confirm delivery</small></button>
+<button type="button" class="time">Collector → SIEM<small>Filter and measure delay</small></button>
+<button type="button" class="fields">Parser → rule<small>Verify fields under load</small></button>
+<button type="button" class="rule">Rule → analyst<small>Prove the alert works</small></button>
+</div>
+<div class="stage delivery" id="collect">
+<h4>Choose how events arrive</h4>
+<dl>
+<div><dt>Push or pull?</dt><dd>If the source can forward events, I test its push configuration. For a pull API, I save the last successful position and check that a restart neither skips nor repeats events.</dd></div>
+<div><dt>Real time or scheduled?</dt><dd>I work back from the detection window. For batches, I set a time or size threshold and a maximum wait so a quiet source still delivers its last few events.</dd></div>
+</dl>
+<p><b>Delivery test</b> I generate a failed sign-in, find the same event ID at the collector and repeat the check after a reconnect.</p>
+</div>
+<div class="stage time" id="forward">
+<h4>Decide what reaches the SIEM</h4>
+<dl>
+<div><dt>Security value</dt><dd>I map event types to detections and investigations before filtering noise. A rule for repeated failures followed by success needs both outcomes. I compare retained and excluded samples.</dd></div>
+<div><dt>Transport and buffering</dt><dd>I use a supported connector or build a log collection tool for the environment and SIEM. I test payload limits, size the buffer for interruptions and compare event, receipt and indexing times.</dd></div>
+</dl>
+<p><b>Transport test</b> I send a large sign-in record and check its final field for truncation. After a pause, the queue must drain and fresh events must arrive within the agreed delay.</p>
+</div>
+<div class="stage fields" id="parse">
+<h4>Check the parser during a spike</h4>
+<dl>
+<div><dt>Field accuracy</dt><dd>I compare the raw timestamp, user, client IP and outcome with the parsed values. If the default parser substitutes the gateway IP for the client, I build a custom mapping and test both outcomes again.</dd></div>
+<div><dt>Throughput and backpressure</dt><dd>I replay a burst and compare parser CPU use, events per second, queue depth and delay with normal traffic. A growing queue tells me processing is falling behind.</dd></div>
+</dl>
+<p><b>Loss check</b> Once the buffer drains, I reconcile unique event IDs sent and indexed, account for intentional filters, and investigate drops, duplicates and parse failures separately.</p>
+</div>
+<div class="stage rule" id="handover">
+<h4>Verify the alert and the analyst’s next step</h4>
+<dl>
+<div><dt>Match and near miss</dt><dd>I replay five failed sign-ins followed by a success within five minutes for the same account and IP. Then I move one failure to a different IP. Only the first sequence should trigger the rule.</dd></div>
+<div><dt>Analyst handover</dt><dd>I check that the alert links to the original events and identifies the account, address and time range. I document the source owner, normal reporting interval, silence threshold and escalation path.</dd></div>
+</dl>
+<p><b>Acceptance test</b> An analyst can reproduce the alert, explain the near miss and identify who to contact when the feed stops. <a href="#lab">Try the sign-in lab</a></p>
+</div>
+<a class="check-link" href="#checklist">Use the onboarding checklist ↓</a>
+</div>
 <article class="case">
 <div><h3>Logs the SIEM couldn’t read</h3><p class="where">SIEM integration</p>
 <p>I give analysts a repeatable way to check whether a missing sign-in needs a collector fix or a parser change. For unsupported formats, I build the integration and map the raw fields to the values the rule expects.</p><p>Switch parsers to see why the gateway address can hide the actual client.</p>
@@ -293,14 +339,19 @@
 <div class="head"><h2>Engineering notes</h2><p>Short answers to problems that keep coming back.</p></div>
 <form id="checklist"><h3>Before I call a log source onboarded</h3>
 <label><input type="checkbox"> One known event found by searching its fields</label>
-<label><input type="checkbox"> Event time, receipt time and time zone agree</label>
+<label><input type="checkbox"> Push or pull method, collection interval and batch thresholds recorded</label>
+<label><input type="checkbox"> Event, receipt and indexing times compared in UTC against the allowed delay</label>
+<label><input type="checkbox"> Filters reviewed against detection and investigation needs</label>
+<label><input type="checkbox"> Largest expected payload received without truncation</label>
+<label><input type="checkbox"> Buffer drains after interruption, with no unexplained drops or duplicates</label>
+<label><input type="checkbox"> Parser throughput, CPU use and queue depth checked during a spike</label>
 <label><input type="checkbox"> Account, address, action and outcome compared with the raw record</label>
 <label><input type="checkbox"> Unknown values flagged for parser review</label>
 <label><input type="checkbox"> Normal volume and longest normal silence written down</label>
 <label><input type="checkbox"> An alert exists for the day the source goes quiet</label>
-<label><input type="checkbox"> Dependent rules listed and tested</label>
+<label><input type="checkbox"> Dependent rules tested with a match and a near miss</label>
 <label><input type="checkbox"> Owners of the source and the collector named</label>
-<div class="actions"><button type="button" class="btn small" id="copy-list">Copy as Markdown</button><output id="ticked">0 of 8</output></div></form>
+<div class="actions"><button type="button" class="btn small" id="copy-list">Copy as Markdown</button><output id="ticked">0 of 13</output></div></form>
 </div>
 <div>
 <details open><summary><span>Three clocks on every event</span><i class="time">Time</i></summary>
@@ -354,7 +405,12 @@
 <h2>Let’s talk cybersecurity.</h2>
 <p>I’m based in Dubai, UAE, and speak Arabic and English. I welcome conversations about senior SOC engineering and technical leadership roles, especially those involving SIEM architecture, detection engineering or digital forensics and incident response (DFIR).</p>
 <p class="mail"><a href="mailto:m.ahmad.dfir@gmail.com">m.ahmad.dfir@gmail.com</a><button type="button" class="btn small" id="copy-mail">Copy</button></p>
-<div class="actions"><a class="btn solid" href="https://www.linkedin.com/in/skyw3lker/" target="_blank" rel="noopener">Connect on LinkedIn<span class="sr"> in a new tab</span></a><a class="btn" href="https://github.com/Skyw3lker" target="_blank" rel="noopener">GitHub<span class="sr"> in a new tab</span></a><a class="btn" href="Mamdouh-Ahmad-CV.pdf" target="_blank" rel="noopener noreferrer">View CV (PDF)</a></div>
+<div class="actions"><a class="btn solid" href="https://www.linkedin.com/in/skyw3lker/" target="_blank" rel="noopener">Connect on LinkedIn<span class="sr"> in a new tab</span></a><a class="btn" href="https://github.com/Skyw3lker" target="_blank" rel="noopener">GitHub<span class="sr"> in a new tab</span></a>
+<div class="cv-options" role="group" aria-label="Choose a CV">
+<a href="Mamdouh-Ahmad-CV.pdf" target="_blank" rel="noopener noreferrer">Recruiter CV<small>2 pages · PDF</small><span class="sr">Opens in a new tab</span></a>
+<a href="Mamdouh-Ahmad-Technical-CV.pdf" target="_blank" rel="noopener noreferrer">Technical CV<small>3 pages · PDF</small><span class="sr">Opens in a new tab</span></a>
+</div>
+</div>
 </div>
 </section>
 </main>
